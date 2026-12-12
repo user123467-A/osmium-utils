@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" align="right" alt="">
+
 # Osmium Utils
 
 A client-side Fabric mod with a handful of quality-of-life tools: a stats HUD, item locks, a command generator,

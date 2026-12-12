@@ -7,6 +7,11 @@
 	"authors": [
 		"Not_osmium"
 	],
+	"contact": {
+		"homepage": "https://github.com/user123467-A/osmium-utils",
+		"sources": "https://github.com/user123467-A/osmium-utils",
+		"issues": "https://github.com/user123467-A/osmium-utils/issues"
+	},
 	"license": "MIT",
 	"icon": "assets/myutils/icon.png",
 	"environment": "client",
