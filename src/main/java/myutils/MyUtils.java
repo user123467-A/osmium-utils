@@ -1,12 +1,9 @@
 package myutils;
 
+import platform.Platform;
+
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 
 /**
@@ -18,17 +15,16 @@ import net.minecraft.client.KeyMapping;
  * So no feature imports this package and this package imports no feature: either side can
  * be moved into its own mod. See {@link MenuScreen} for the label format.
  */
-public class MyUtils implements ClientModInitializer {
+public class MyUtils {
 	public static final String ID = "osmium";
 	private static boolean openMenu;
 
-	@Override
 	public void onInitializeClient() {
 		KeyMapping.Category category = KeyCategory.get();
-		KeyMapping menuKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping menuKey = Platform.key(
 				new KeyMapping("key.myutils.menu", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 0));
 
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Platform.onTick(mc -> {
 			while (menuKey.consumeClick()) {
 				openMenu = true;
 			}
@@ -39,10 +35,6 @@ public class MyUtils implements ClientModInitializer {
 			}
 		});
 
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) ->
-				dispatcher.register(ClientCommands.literal(ID).executes(c -> {
-					openMenu = true;
-					return 1;
-				})));
+		Platform.command(ID, () -> openMenu = true);
 	}
 }

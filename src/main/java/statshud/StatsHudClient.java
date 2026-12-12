@@ -1,19 +1,13 @@
 package statshud;
 
+import platform.Platform;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -43,7 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-public class StatsHudClient implements ClientModInitializer {
+public class StatsHudClient {
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int GRAY = 0xFFAAAAAA;
 	private static final int GOLD = 0xFFFFAA00;
@@ -69,19 +63,18 @@ public class StatsHudClient implements ClientModInitializer {
 	private static boolean openTweaks;
 	private static Ui.Tab openTab = Ui.Tab.TWEAKS;
 
-	@Override
 	public void onInitializeClient() {
 		KeyMapping.Category category = KeyCategory.get();
-		KeyMapping toggleKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping toggleKey = Platform.key(
 				new KeyMapping("key.statshud.toggle", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 1));
-		KeyMapping commandGenKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping commandGenKey = Platform.key(
 				new KeyMapping("key.statshud.command_generator", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 1));
-		KeyMapping tweaksKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping tweaksKey = Platform.key(
 				new KeyMapping("key.statshud.tweaks", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 1));
-		KeyMapping resetKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping resetKey = Platform.key(
 				new KeyMapping("key.statshud.reset_fishing", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 1));
 
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Platform.onTick(mc -> {
 			while (toggleKey.consumeClick()) {
 				visible = !visible;
 			}
@@ -109,31 +102,24 @@ public class StatsHudClient implements ClientModInitializer {
 			fishing.tick(mc);
 		});
 
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+		Platform.onScreenInit(screen -> {
 			if (screen instanceof InventoryScreen) {
 				addLockButtons(screen);
 			}
 		});
 
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
-			// The chat box is still closing when the command runs, so open on the next tick.
-			dispatcher.register(ClientCommands.literal("cmdgen").executes(c -> {
-				openCommandGen = true;
-				return 1;
-			}));
-			dispatcher.register(ClientCommands.literal("tweaks").executes(c -> {
-				openTab = Ui.Tab.TWEAKS;
-				openTweaks = true;
-				return 1;
-			}));
-			dispatcher.register(ClientCommands.literal("packmixer").executes(c -> {
-				openTab = Ui.Tab.PVP;
-				openTweaks = true;
-				return 1;
-			}));
+		// The chat box is still closing when the command runs, so open on the next tick.
+		Platform.command("cmdgen", () -> openCommandGen = true);
+		Platform.command("tweaks", () -> {
+			openTab = Ui.Tab.TWEAKS;
+			openTweaks = true;
+		});
+		Platform.command("packmixer", () -> {
+			openTab = Ui.Tab.PVP;
+			openTweaks = true;
 		});
 
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("statshud", "hud"), this::draw);
+		Platform.hud(Identifier.fromNamespaceAndPath("statshud", "hud"), this::draw);
 	}
 
 	/** The Lock / Unlock buttons of the open inventory screen, if any. */
@@ -158,7 +144,7 @@ public class StatsHudClient implements ClientModInitializer {
 		LOCK_BUTTONS.add(unlock);
 
 		// The window moves when the recipe book opens, so place the buttons every frame.
-		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> {
+		Platform.afterScreenDraw(screen, (s, graphics) -> {
 			var window = (AbstractContainerScreenAccessor) s;
 			int right = window.statshud$getLeftPos() + window.statshud$getImageWidth();
 			int y = window.statshud$getTopPos() - 18;
@@ -170,11 +156,11 @@ public class StatsHudClient implements ClientModInitializer {
 			unlock.setMessage(Component.literal(Locks.mode() == Locks.Mode.UNLOCK ? "\u00a7a\u00a7lUnlock" : "Unlock"));
 			if (Locks.mode() != Locks.Mode.NONE) {
 				String hint = Locks.mode() == Locks.Mode.LOCK ? "Click items to lock them" : "Click items to unlock them";
-				graphics.text(Screens.getFont(s), hint, window.statshud$getLeftPos(), y + 4,
+				graphics.text(Minecraft.getInstance().font, hint, window.statshud$getLeftPos(), y + 4,
 						Locks.mode() == Locks.Mode.LOCK ? 0xFFFF5555 : 0xFF55FF55, true);
 			}
 		});
-		ScreenEvents.remove(screen).register(s -> {
+		Platform.onScreenRemove(screen, () -> {
 			Locks.resetMode();
 			LOCK_BUTTONS.clear();
 		});

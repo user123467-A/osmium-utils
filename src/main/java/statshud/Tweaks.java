@@ -1,5 +1,7 @@
 package statshud;
 
+import platform.Platform;
+
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -11,7 +13,6 @@ import java.util.Map;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
@@ -28,7 +29,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class Tweaks {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("statshud-tweaks.json");
+	private static final Path FILE = Platform.configDir().resolve("statshud-tweaks.json");
 
 	public static final int GRID = 15;
 

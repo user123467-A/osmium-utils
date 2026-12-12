@@ -1,0 +1,173 @@
+package platform;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.server.MinecraftServer;
+
+/**
+ * Development-only check for loaders and versions without in-game tests (left out of release jars).
+ * Started with -Dosmiumutils.smoketest=<name> (the runSmoke task): joins a test world, turns every feature on, opens
+ * every screen, takes a screenshot of each into screenshots/, logs SMOKETEST PASS / FAIL and quits.
+ * Anything that crashes the game shows up as a crash report instead.
+ */
+public final class SmokeTest {
+	private static final String NAME = System.getProperty("osmiumutils.smoketest", "smoke");
+	private static final List<String> FAILED = new ArrayList<>();
+	private static final Map<String, Runnable> MENU = new LinkedHashMap<>();
+	private static final List<Step> STEPS = new ArrayList<>();
+	private static int ticks;
+	private static int next;
+	private static boolean joining;
+
+	private record Step(String name, Runnable action) {
+	}
+
+	private SmokeTest() {
+	}
+
+	public static void start() {
+		log("started");
+		step("setup", SmokeTest::setup);
+		step("world", () -> {
+		});
+		step("menu", () -> open(new myutils.MenuScreen()));
+		step("commands", () -> open(new myutils.CommandsScreen(null)));
+		step("command-generator", () -> open(new statshud.CommandGenScreen()));
+		step("pack-mixer", () -> open(statshud.Ui.open(statshud.Ui.Tab.PVP)));
+		step("tweaks", () -> open(statshud.Ui.open(statshud.Ui.Tab.TWEAKS)));
+		step("texture-editor", () -> open(statshud.Ui.open(statshud.Ui.Tab.CREATE)));
+		step("damage-preview-settings", () -> menu("Damage Preview|Settings"));
+		step("tab-info-settings", () -> menu("Tab Info|Settings"));
+		step("stats-hud-settings", () -> menu("Stats HUD|Settings"));
+		step("inventory-locks", () -> open(new InventoryScreen(Minecraft.getInstance().player)));
+		step("fire-particles", () -> {
+			open(null);
+			statshud.Tweaks.previewFire();
+			command("execute at @p run particle minecraft:flame ~ ~1 ~2 0.3 0.3 0.3 0 40");
+		});
+		step("damage-preview", () -> {
+			command("execute as @p at @s facing entity @e[type=husk,limit=1,sort=nearest] eyes run tp @s ~ ~ ~ ~ ~");
+		});
+		step("tab-info-on-self", () -> {
+			tabinfo.TabInfo.forceTarget(Minecraft.getInstance().player);
+			Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+		});
+		Platform.onTick(SmokeTest::tick);
+	}
+
+	private static void setup() {
+		Minecraft mc = Minecraft.getInstance();
+		for (Consumer<BiConsumer<Supplier<String>, Runnable>> menu : menus()) {
+			menu.accept((label, action) -> MENU.put(label.get(), action));
+		}
+		log("menu buttons: " + MENU.keySet());
+		command("time set day");
+		command("gamemode survival @a");
+		command("execute as @p at @s run tp @s ~ ~ ~ 0 0");
+		command("execute at @p run summon husk ~ ~ ~4 {NoAI:1b}");
+		command("execute at @p run summon villager ~2 ~ ~5 {NoAI:1b}");
+		command("item replace entity @a weapon.mainhand with diamond_sword");
+		command("item replace entity @a armor.chest with diamond_chestplate");
+		command("item replace entity @a weapon.offhand with fishing_rod");
+	}
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static List<Consumer<BiConsumer<Supplier<String>, Runnable>>> menus() {
+		return (List) Platform.entrypoints("myutils_menu", Consumer.class);
+	}
+
+	private static void tick(Minecraft mc) {
+		if (mc.player == null || mc.level == null) {
+			if (!joining && mc.gui.screen() instanceof TitleScreen) {
+				joining = true;
+				joinWorld(mc);
+			}
+			return;
+		}
+		ticks++;
+		// Each step: run at its start, screenshot 15 ticks later, next step 25 ticks after the start.
+		int at = 60 + next * 25;
+		if (next < STEPS.size() && ticks == at) {
+			Step s = STEPS.get(next);
+			try {
+				s.action().run();
+				log("ok: " + s.name());
+			} catch (Throwable t) {
+				FAILED.add(s.name());
+				log("FAIL: " + s.name() + ": " + t);
+				t.printStackTrace();
+			}
+		} else if (next < STEPS.size() && ticks == at + 15) {
+			screenshot(mc, STEPS.get(next).name());
+			next++;
+		} else if (next == STEPS.size() && ticks == at + 10) {
+			log(FAILED.isEmpty() ? "SMOKETEST PASS" : "SMOKETEST FAIL " + FAILED);
+			mc.stop();
+		}
+	}
+
+	// Opens the "smoke" world, creating a flat creative-commands world the first time.
+	private static void joinWorld(Minecraft mc) {
+		String id = "smoke-" + NAME;
+		if (mc.getLevelSource().levelExists(id)) {
+			mc.createWorldOpenFlows().openWorld(id, () -> mc.gui.setScreen(new TitleScreen()));
+			return;
+		}
+		LevelSettings settings = new LevelSettings(id, GameType.SURVIVAL,
+				new LevelSettings.DifficultySettings(Difficulty.EASY, false, false), true, WorldDataConfiguration.DEFAULT);
+		mc.createWorldOpenFlows().createFreshLevel(id, settings, SelectWorldScreen.TEST_OPTIONS,
+				WorldPresets::createTestWorldDimensions, new TitleScreen());
+	}
+
+	private static void step(String name, Runnable action) {
+		STEPS.add(new Step(name, action));
+	}
+
+	private static void open(Screen screen) {
+		Minecraft.getInstance().gui.setScreen(screen);
+	}
+
+	private static void menu(String label) {
+		Runnable action = MENU.get(label);
+		if (action == null) {
+			throw new IllegalStateException("no menu button " + label);
+		}
+		action.run();
+	}
+
+	private static void command(String command) {
+		MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+		server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command));
+	}
+
+	private static void screenshot(Minecraft mc, String step) {
+		//? if >=26.1 {
+		var target = mc.gameRenderer.mainRenderTarget();
+		//?} else {
+		/*var target = mc.getMainRenderTarget();
+		*///?}
+		Screenshot.grab(mc.gameDirectory, NAME + "-" + step + ".png", target, 1, message -> {
+		});
+	}
+
+	private static void log(String message) {
+		System.out.println("[OsmiumSmoke " + NAME + "] " + message);
+	}
+}

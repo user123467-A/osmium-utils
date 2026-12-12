@@ -1,0 +1,201 @@
+package platform;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
+
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.Identifier;
+
+//? if fabric {
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.loader.api.FabricLoader;
+//?} else {
+/*import net.minecraft.commands.Commands;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+*///?}
+
+/**
+ * Everything that differs between Fabric and NeoForge, behind one set of methods, so the features
+ * themselves don't care which loader they run on. Features call these from their init methods.
+ */
+public final class Platform {
+	/** Draws on the HUD. */
+	public interface Hud {
+		void draw(GuiGraphicsExtractor graphics, DeltaTracker delta);
+	}
+
+	/** Draws on top of a screen after it has drawn itself. */
+	public interface ScreenDraw {
+		void draw(Screen screen, GuiGraphicsExtractor graphics);
+	}
+
+	private Platform() {
+	}
+
+	/** Registers a key binding and returns it. */
+	public static KeyMapping key(KeyMapping key) {
+		//? if fabric {
+		return KeyMappingHelper.registerKeyMapping(key);
+		//?} else {
+		/*KEYS.add(key);
+		return key;
+		*///?}
+	}
+
+	/** Runs every client tick, at the end of the tick. */
+	public static void onTick(Consumer<Minecraft> action) {
+		//? if fabric {
+		ClientTickEvents.END_CLIENT_TICK.register(action::accept);
+		//?} else {
+		/*NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> action.accept(Minecraft.getInstance()));
+		*///?}
+	}
+
+	/** A client command with no arguments, like /osmium. */
+	public static void command(String name, Runnable action) {
+		//? if fabric {
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) ->
+				dispatcher.register(ClientCommands.literal(name).executes(c -> {
+					action.run();
+					return 1;
+				})));
+		//?} else {
+		/*NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) ->
+				event.getDispatcher().register(Commands.literal(name).executes(c -> {
+					action.run();
+					return 1;
+				})));
+		*///?}
+	}
+
+	/** Draws on the HUD, above everything else. */
+	public static void hud(Identifier id, Hud hud) {
+		//? if fabric {
+		HudElementRegistry.addLast(id, hud::draw);
+		//?} else {
+		/*HUDS.put(id, hud);
+		*///?}
+	}
+
+	/** Runs once per frame while the world is being prepared for drawing. */
+	public static void onWorldFrame(Consumer<DeltaTracker> action) {
+		//? if fabric {
+		LevelExtractionEvents.END_EXTRACTION.register(context -> action.accept(context.deltaTracker()));
+		//?} else {
+		/*NeoForge.EVENT_BUS.addListener((ExtractLevelRenderStateEvent event) -> action.accept(event.getDeltaTracker()));
+		*///?}
+	}
+
+	/** Runs after any screen has set up its buttons (again after every resize). */
+	public static void onScreenInit(Consumer<Screen> action) {
+		//? if fabric {
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> action.accept(screen));
+		//?} else {
+		/*SCREEN_INIT.add(action);
+		*///?}
+	}
+
+	/** Draws on top of this screen every frame, until it is set up again or closed. */
+	public static void afterScreenDraw(Screen screen, ScreenDraw draw) {
+		//? if fabric {
+		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> draw.draw(s, graphics));
+		//?} else {
+		/*SCREEN_DRAW.computeIfAbsent(screen, s -> new ArrayList<>()).add(draw);
+		*///?}
+	}
+
+	/** Runs once when this screen closes. */
+	public static void onScreenRemove(Screen screen, Runnable action) {
+		//? if fabric {
+		ScreenEvents.remove(screen).register(s -> action.run());
+		//?} else {
+		/*SCREEN_REMOVE.computeIfAbsent(screen, s -> new ArrayList<>()).add(action);
+		*///?}
+	}
+
+	/** The game's config folder. */
+	public static Path configDir() {
+		//? if fabric {
+		return FabricLoader.getInstance().getConfigDir();
+		//?} else {
+		/*return FMLPaths.CONFIGDIR.get();
+		*///?}
+	}
+
+	/**
+	 * The classes other features hand to the main menu ("myutils_menu", "myutils_commands"). On Fabric
+	 * these come from fabric.mod.json entrypoints of any mod; on NeoForge from {@link #ENTRYPOINTS}.
+	 */
+	@SuppressWarnings("unchecked")
+	public static <T> List<T> entrypoints(String name, Class<T> type) {
+		//? if fabric {
+		return FabricLoader.getInstance().getEntrypoints(name, type);
+		//?} else {
+		/*List<T> out = new ArrayList<>();
+		for (String className : ENTRYPOINTS.getOrDefault(name, List.of())) {
+			try {
+				out.add((T) Class.forName(className).getDeclaredConstructor().newInstance());
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException("Can't create " + className, e);
+			}
+		}
+		return out;
+		*///?}
+	}
+
+	/** NeoForge stand-in for the fabric.mod.json menu entrypoints: keep in step with fabric.mod.json. */
+	static final Map<String, List<String>> ENTRYPOINTS = Map.of(
+			"myutils_menu", List.of("statshud.StatsHudMenu", "damagepreview.DamagePreviewMenu", "tabinfo.TabInfoMenu"),
+			"myutils_commands", List.of("statshud.StatsHudMenu$Commands", "damagepreview.DamagePreviewMenu$Commands"));
+
+	//? if neoforge {
+	/*private static final List<KeyMapping> KEYS = new ArrayList<>();
+	private static final Map<Identifier, Hud> HUDS = new java.util.LinkedHashMap<>();
+	private static final List<Consumer<Screen>> SCREEN_INIT = new ArrayList<>();
+	private static final Map<Screen, List<ScreenDraw>> SCREEN_DRAW = new WeakHashMap<>();
+	private static final Map<Screen, List<Runnable>> SCREEN_REMOVE = new WeakHashMap<>();
+
+	// Called once from the NeoForge entry point, before any feature registers anything.
+	static void init(IEventBus modBus) {
+		modBus.addListener((RegisterKeyMappingsEvent event) -> KEYS.forEach(event::register));
+		modBus.addListener((RegisterGuiLayersEvent event) -> HUDS.forEach((id, hud) -> event.registerAboveAll(id, hud::draw)));
+		NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Pre event) -> SCREEN_DRAW.remove(event.getScreen()));
+		NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> SCREEN_INIT.forEach(a -> a.accept(event.getScreen())));
+		NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post event) -> {
+			List<ScreenDraw> draws = SCREEN_DRAW.get(event.getScreen());
+			if (draws != null) {
+				draws.forEach(d -> d.draw(event.getScreen(), event.getGuiGraphics()));
+			}
+		});
+		NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing event) -> {
+			SCREEN_DRAW.remove(event.getScreen());
+			List<Runnable> removes = SCREEN_REMOVE.remove(event.getScreen());
+			if (removes != null) {
+				removes.forEach(Runnable::run);
+			}
+		});
+	}
+	*///?}
+}

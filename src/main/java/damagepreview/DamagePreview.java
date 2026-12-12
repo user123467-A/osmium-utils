@@ -1,17 +1,13 @@
 package damagepreview;
 
+import platform.Platform;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -39,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
  * "damagepreview" namespace. It uses nothing from the rest of the mod, so the
  * package can be moved into its own mod as is.
  */
-public class DamagePreview implements ClientModInitializer {
+public class DamagePreview {
 	public static final String ID = "damagepreview";
 	private static final double RANGE = 32.0;
 
@@ -60,15 +56,14 @@ public class DamagePreview implements ClientModInitializer {
 	public record Line(String text, int color) {
 	}
 
-	@Override
 	public void onInitializeClient() {
 		KeyMapping.Category category = KeyCategory.get();
-		KeyMapping toggleKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping toggleKey = Platform.key(
 				new KeyMapping("key.damagepreview.toggle", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 1));
-		KeyMapping settingsKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping settingsKey = Platform.key(
 				new KeyMapping("key.damagepreview.settings", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 1));
 
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Platform.onTick(mc -> {
 			while (toggleKey.consumeClick()) {
 				Settings st = Settings.get();
 				st.enabled = !st.enabled;
@@ -84,16 +79,12 @@ public class DamagePreview implements ClientModInitializer {
 			}
 		});
 
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) ->
-				dispatcher.register(ClientCommands.literal(ID).executes(c -> {
-					openSettings = true;
-					return 1;
-				})));
+		Platform.command(ID, () -> openSettings = true);
 
-		LevelExtractionEvents.END_EXTRACTION.register(context -> {
+		Platform.onWorldFrame(delta -> {
 			Minecraft mc = Minecraft.getInstance();
 			update(mc);
-			draw(mc, context.deltaTracker().getGameTimeDeltaPartialTick(false));
+			draw(mc, delta.getGameTimeDeltaPartialTick(false));
 		});
 	}
 

@@ -1,12 +1,13 @@
 package myutils;
 
+import platform.Platform;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -57,7 +58,7 @@ public class CommandsScreen extends Screen {
 	public static List<Row> rows() {
 		Map<String, List<String[]>> sections = new LinkedHashMap<>();
 		sections.computeIfAbsent("Osmium Utils", k -> new ArrayList<>()).add(new String[] {"/osmium", "Open the Osmium Utils menu"});
-		for (Supplier supplier : FabricLoader.getInstance().getEntrypoints("myutils_commands", Supplier.class)) {
+		for (Supplier supplier : Platform.entrypoints("myutils_commands", Supplier.class)) {
 			try {
 				for (var e : ((Map<String, String>) supplier.get()).entrySet()) {
 					String key = e.getKey();

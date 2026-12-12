@@ -145,10 +145,6 @@ public class MenuTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.runOnClient(mc -> mc.gui.setScreen(new myutils.CommandsScreen(mc.gui.screen())));
 		context.waitTicks(3);
-		// The test commands come last, below the fold: scroll down to them.
-		context.getInput().setCursorPos(200 * scale, 100 * scale);
-		context.getInput().scroll(-10);
-		context.waitTicks(3);
 		clickCommandButton(context, "/mutest ran", true);
 		check(context, net.minecraft.client.gui.screens.ChatScreen.class);
 		String typed = context.computeOnClient(mc -> {
@@ -175,6 +171,17 @@ public class MenuTest implements FabricClientGameTest {
 	}
 
 	private static void clickCommandButton(ClientGameTestContext context, String command, boolean chat) {
+		// The list order depends on mod load order: scroll to the top, then down until the button shows.
+		int scale = context.computeOnClient(mc -> mc.getWindow().getGuiScale());
+		context.getInput().setCursorPos(200 * scale, 100 * scale);
+		context.getInput().scroll(20);
+		context.waitTicks(2);
+		for (int i = 0; i < 20 && !context.computeOnClient(mc ->
+				((myutils.CommandsScreen) mc.gui.screen()).buttonAt(command, chat) != null); i++) {
+			context.getInput().setCursorPos(200 * scale, 100 * scale);
+			context.getInput().scroll(-1);
+			context.waitTicks(2);
+		}
 		int[] at = context.computeOnClient(mc -> {
 			int[] p = ((myutils.CommandsScreen) mc.gui.screen()).buttonAt(command, chat);
 			if (p == null) {

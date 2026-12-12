@@ -20,7 +20,7 @@ stonecutter {
         fun match(project: String, vararg loaders: String, version: String = project) {
             for (loader in loaders) version("$project-$loader", version).buildscript("build.$loader.gradle.kts")
         }
-        match("26.3", "fabric")
+        match("26.3", "fabric", "neoforge")
         vcsVersion = "26.3-fabric"
     }
 }

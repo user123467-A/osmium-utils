@@ -17,10 +17,7 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"myutils.MyUtils",
-			"statshud.StatsHudClient",
-			"damagepreview.DamagePreview",
-			"tabinfo.TabInfo"
+			"platform.FabricEntry"
 		],
 		"myutils_menu": [
 			"statshud.StatsHudMenu",

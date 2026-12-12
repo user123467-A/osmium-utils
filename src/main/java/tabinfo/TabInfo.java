@@ -1,5 +1,7 @@
 package tabinfo;
 
+import platform.Platform;
+
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -10,10 +12,6 @@ import java.util.function.Predicate;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -49,7 +47,7 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
  * "tabinfo" namespace. It imports nothing from the rest of the mod, so the
  * package can be moved into its own mod as is.
  */
-public class TabInfo implements ClientModInitializer {
+public class TabInfo {
 	public static final String ID = "tabinfo";
 	private static final double RANGE = 32.0;
 
@@ -116,16 +114,15 @@ public class TabInfo implements ClientModInitializer {
 		return out;
 	}
 
-	@Override
 	public void onInitializeClient() {
 		KeyMapping.Category category = KeyCategory.get();
-		KeyMapping toggleKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping toggleKey = Platform.key(
 				new KeyMapping("key.tabinfo.toggle", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 1));
-		KeyMapping screenKey = KeyMappingHelper.registerKeyMapping(
+		KeyMapping screenKey = Platform.key(
 				new KeyMapping("key.tabinfo.screen", InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category, 1));
 		TabInfoConfig.load();
 
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Platform.onTick(mc -> {
 			while (toggleKey.consumeClick()) {
 				enabled = !enabled;
 			}
@@ -136,10 +133,10 @@ public class TabInfo implements ClientModInitializer {
 			}
 		});
 
-		LevelExtractionEvents.END_EXTRACTION.register(context -> {
+		Platform.onWorldFrame(delta -> {
 			Minecraft mc = Minecraft.getInstance();
 			update(mc);
-			draw(mc, context.deltaTracker().getGameTimeDeltaPartialTick(false));
+			draw(mc, delta.getGameTimeDeltaPartialTick(false));
 		});
 	}
 

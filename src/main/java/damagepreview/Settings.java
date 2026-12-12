@@ -1,5 +1,7 @@
 package damagepreview;
 
+import platform.Platform;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -7,12 +9,11 @@ import java.nio.file.Path;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import net.fabricmc.loader.api.FabricLoader;
 
 /** What the damage preview shows and how it picks a target. Saved to config/damagepreview.json. */
 public final class Settings {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("damagepreview.json");
+	private static final Path FILE = Platform.configDir().resolve("damagepreview.json");
 
 	/** How far off your crosshair someone can be and still get the preview. */
 	public enum Aim {

@@ -1,5 +1,7 @@
 package myutils;
 
+import platform.Platform;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,7 +10,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -61,7 +62,7 @@ public class MenuScreen extends Screen {
 	public static List<Entry> entries() {
 		List<Entry> out = new ArrayList<>();
 		BiConsumer<Supplier<String>, Runnable> add = (label, action) -> out.add(new Entry(label, action));
-		for (Consumer consumer : FabricLoader.getInstance().getEntrypoints("myutils_menu", Consumer.class)) {
+		for (Consumer consumer : Platform.entrypoints("myutils_menu", Consumer.class)) {
 			try {
 				consumer.accept(add);
 			} catch (RuntimeException e) {

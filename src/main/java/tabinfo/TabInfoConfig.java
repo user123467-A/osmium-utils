@@ -1,5 +1,7 @@
 package tabinfo;
 
+import platform.Platform;
+
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -12,7 +14,6 @@ import java.util.Set;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Which tab entry pieces are shown above heads, saved in config/tabinfo.json by
@@ -22,7 +23,7 @@ import net.fabricmc.loader.api.FabricLoader;
  */
 public final class TabInfoConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("tabinfo.json");
+	private static final Path FILE = Platform.configDir().resolve("tabinfo.json");
 
 	/** Keys turned on. */
 	private static Set<String> shown = new LinkedHashSet<>();

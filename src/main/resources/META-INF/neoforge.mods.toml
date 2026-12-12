@@ -1,0 +1,23 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/user123467-A/osmium-utils/issues"
+
+[[mods]]
+modId = "${id}"
+displayName = "${name}"
+version = "${version}"
+authors = "Not_osmium"
+description = "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview and tab info. Type /osmium for the main menu. Client-side only."
+${icon_key} = "assets/myutils/icon.png"
+displayURL = "https://github.com/user123467-A/osmium-utils"
+
+[[mixins]]
+config = "statshud.mixins.json"
+
+[[dependencies.${id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft}"
+ordering = "NONE"
+side = "CLIENT"

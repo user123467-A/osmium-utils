@@ -1,5 +1,7 @@
 package statshud;
 
+import platform.Platform;
+
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -29,7 +31,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -52,7 +53,7 @@ public final class PackMixer {
 	public static final String MIX_ID = "file/" + MIX_FOLDER;
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Path CONFIG = FabricLoader.getInstance().getConfigDir();
+	private static final Path CONFIG = Platform.configDir();
 	private static final Path FILE = CONFIG.resolve("statshud-packmixer.json");
 	/** Textures you drew, as minecraft/textures/... png files (and .mcmeta for animations). */
 	public static final Path OWN_DIR = CONFIG.resolve("statshud-textures");

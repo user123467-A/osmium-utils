@@ -22,6 +22,12 @@ loom {
     runConfigs.all {
         runDirectory = rootProject.file("run")
     }
+    // Dev-only: runs platform.SmokeTest (see that class).
+    runs.register("smoke") {
+        client()
+        runDir = "../../run"
+        vmArg("-Dosmiumutils.smoketest=${project.name}")
+    }
 }
 
 // In-game tests (src/gametest) only run on the newest Fabric version: older Fabric API has no client game tests.
@@ -67,6 +73,7 @@ tasks {
 
     withType<Jar> {
         from(rootProject.file("LICENSE"))
+        exclude("platform/SmokeTest*")
     }
 
     register<Copy>("buildAndCollect") {

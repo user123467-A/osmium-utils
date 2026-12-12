@@ -1,5 +1,7 @@
 package statshud;
 
+import platform.Platform;
+
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -16,7 +18,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
@@ -41,7 +42,7 @@ public final class Locks {
 	}
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("statshud-locks.json");
+	private static final Path FILE = Platform.configDir().resolve("statshud-locks.json");
 
 	private static final int RED = 0xFFFF3030;
 	private static final int RED_TINT = 0x55FF0000;
