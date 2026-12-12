@@ -1,0 +1,323 @@
+package statshud.test;
+
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Path;
+
+import javax.imageio.ImageIO;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import statshud.Tweaks;
+import statshud.TweaksScreen;
+
+/**
+ * Tweaks: swing speed (timed on the client player, and the server's copy must stay
+ * normal), particle hiding (counted in the particle engine, including ones the server
+ * sends), crosshair (pixels at the screen centre), saving, and screenshots of held
+ * items, side shield, fire, totem pop and every screen section.
+ */
+public class TweaksTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		context.runOnClient(mc -> Tweaks.resetAll());
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			context.waitTicks(40);
+			world.getServer().runCommand("time set noon");
+			world.getServer().runCommand("item replace entity @p weapon.mainhand with netherite_sword");
+			world.getServer().runCommand("item replace entity @p weapon.offhand with shield");
+			world.getServer().runCommand("tp @p 0.5 -60 0.5 0 10");
+			context.waitTicks(20);
+
+			swing(context, world);
+			particles(context, world);
+			crosshair(context);
+			saving(context);
+			looks(context, world);
+			screens(context);
+		} finally {
+			context.runOnClient(mc -> Tweaks.resetAll());
+		}
+	}
+
+	// ---------------------------------------------------------------- swing
+
+	private static void swing(ClientGameTestContext context, TestSingleplayerContext world) {
+		int normal = swingTicks(context, 100);
+		int slow = swingTicks(context, 50);
+		int fast = swingTicks(context, 200);
+		System.out.println("[TweaksTest] swing lasts (ticks): 100% " + normal + ", 50% " + slow + ", 200% " + fast);
+		if (slow < normal * 2 - 2 || fast >= normal || normal < 3) {
+			throw new AssertionError("FAILED: swing length should follow the speed (100%: " + normal + ", 50%: " + slow
+					+ ", 200%: " + fast + ")");
+		}
+		System.out.println("[TweaksTest] PASS: swing speed changes how long your swing lasts");
+
+		// The server's copy of the player swings at normal speed.
+		context.runOnClient(mc -> Tweaks.get().swingSpeed = 50);
+		world.getServer().runOnServer(server -> {
+			var player = server.getPlayerList().getPlayers().get(0);
+			player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, player.getMainHandItem().getAttackAnimation(), false);
+		});
+		context.waitTicks(8);
+		boolean serverSlow = world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().get(0).isSwinging());
+		context.runOnClient(mc -> Tweaks.get().swingSpeed = 100);
+		if (serverSlow) {
+			throw new AssertionError("FAILED: swing speed must not change the server's player");
+		}
+		System.out.println("[TweaksTest] PASS: server player swings normally");
+	}
+
+	/** How many ticks a swing of the held item lasts at this speed. */
+	private static int swingTicks(ClientGameTestContext context, int speed) {
+		context.runOnClient(mc -> Tweaks.get().swingSpeed = speed);
+		context.waitTicks(15);
+		context.runOnClient(mc -> TweaksScreen.testSwing());
+		int ticks = 0;
+		while (ticks < 60 && context.computeOnClient(mc -> mc.player.isSwinging())) {
+			context.waitTick();
+			ticks++;
+		}
+		return ticks;
+	}
+
+	// ---------------------------------------------------------------- particles
+
+	private static void particles(ClientGameTestContext context, TestSingleplayerContext world) {
+		int shown = burst(context, world, "crit");
+		context.runOnClient(mc -> Tweaks.setHidden(Tweaks.Particle.CRIT, true));
+		int hidden = burst(context, world, "crit");
+		int other = burst(context, world, "flame");
+		System.out.println("[TweaksTest] crit from server: shown " + shown + ", hidden " + hidden + ", flame while crit hidden " + other);
+		if (shown < 100 || hidden > 5 || other < 100) {
+			throw new AssertionError("FAILED: hiding crits should drop only crits (" + shown + "/" + hidden + "/" + other + ")");
+		}
+		System.out.println("[TweaksTest] PASS: hidden crit particles from the server never appear, others still do");
+
+		boolean nullWhenHidden = context.computeOnClient(mc -> {
+			boolean a = mc.particleEngine.createParticle(ParticleTypes.DAMAGE_INDICATOR, 0, -59, 3, 0, 0, 0) != null;
+			Tweaks.setHidden(Tweaks.Particle.DAMAGE, true);
+			boolean b = mc.particleEngine.createParticle(ParticleTypes.DAMAGE_INDICATOR, 0, -59, 3, 0, 0, 0) != null;
+			return a && !b;
+		});
+		if (!nullWhenHidden) {
+			throw new AssertionError("FAILED: damage hearts should be dropped when hidden");
+		}
+		System.out.println("[TweaksTest] PASS: damage hearts hidden");
+
+		int blocksShown = breakBurst(context);
+		context.runOnClient(mc -> Tweaks.setHidden(Tweaks.Particle.BLOCK_BREAKING, true));
+		int blocksHidden = breakBurst(context);
+		System.out.println("[TweaksTest] block breaking particles: shown " + blocksShown + ", hidden " + blocksHidden);
+		if (blocksShown < 10 || blocksHidden > 0) {
+			throw new AssertionError("FAILED: block breaking particles (" + blocksShown + "/" + blocksHidden + ")");
+		}
+		System.out.println("[TweaksTest] PASS: block breaking particles hidden");
+		context.runOnClient(mc -> {
+			Tweaks.get().particles.clear();
+			Tweaks.save();
+		});
+	}
+
+	private static int burst(ClientGameTestContext context, TestSingleplayerContext world, String type) {
+		context.runOnClient(mc -> mc.particleEngine.clearParticles());
+		context.waitTicks(2);
+		world.getServer().runCommand("particle minecraft:" + type + " 0.5 -58 4.5 0.5 0.5 0.5 0 300 force");
+		context.waitTicks(3);
+		return particleCount(context);
+	}
+
+	private static int breakBurst(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			mc.particleEngine.clearParticles();
+		});
+		context.waitTicks(2);
+		context.runOnClient(mc -> mc.level.addDestroyBlockEffect(new BlockPos(0, -59, 4), Blocks.STONE.defaultBlockState()));
+		context.waitTicks(1);
+		return particleCount(context);
+	}
+
+	private static int particleCount(ClientGameTestContext context) {
+		// "P: 300" style text; the first number is the live particle count.
+		return context.computeOnClient(mc -> Integer.parseInt(mc.particleEngine.countParticles().replaceAll("^\\D*(\\d+).*$", "$1")));
+	}
+
+	// ---------------------------------------------------------------- crosshair
+
+	private static void crosshair(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			Tweaks.get().crosshair = Tweaks.Crosshair.PLUS.name();
+			Tweaks.get().crosshairColor = 0xFF0000;
+		});
+		context.waitTicks(3);
+		int red = redPixelsNearCentre(context.takeScreenshot("tweaks-crosshair-red-plus"));
+		context.runOnClient(mc -> Tweaks.get().crosshair = Tweaks.Crosshair.HIDDEN.name());
+		context.waitTicks(3);
+		int none = redPixelsNearCentre(context.takeScreenshot("tweaks-crosshair-hidden"));
+		context.runOnClient(mc -> {
+			Tweaks.get().crosshair = Tweaks.Crosshair.CUSTOM.name();
+			boolean[] p = new boolean[Tweaks.GRID * Tweaks.GRID];
+			for (int i = 0; i < Tweaks.GRID; i++) {
+				p[i * Tweaks.GRID + i] = true; // one diagonal line
+			}
+			Tweaks.setCustom(p);
+		});
+		context.waitTicks(3);
+		int custom = redPixelsNearCentre(context.takeScreenshot("tweaks-crosshair-custom"));
+		System.out.println("[TweaksTest] red pixels at centre: plus " + red + ", hidden " + none + ", custom diagonal " + custom);
+		if (red < 20 || none > 0 || custom < 10 || custom >= red) {
+			throw new AssertionError("FAILED: crosshair pixels (plus " + red + ", hidden " + none + ", custom " + custom + ")");
+		}
+		System.out.println("[TweaksTest] PASS: crosshair shape, colour, hidden and your own all draw");
+		context.runOnClient(mc -> {
+			Tweaks.get().crosshair = Tweaks.Crosshair.VANILLA.name();
+			Tweaks.get().crosshairColor = 0xFFFFFF;
+		});
+	}
+
+	private static int redPixelsNearCentre(Path screenshot) {
+		try {
+			BufferedImage image = ImageIO.read(screenshot.toFile());
+			int cx = image.getWidth() / 2;
+			int cy = image.getHeight() / 2;
+			int count = 0;
+			for (int y = cy - 40; y <= cy + 40; y++) {
+				for (int x = cx - 40; x <= cx + 40; x++) {
+					int rgb = image.getRGB(x, y);
+					int r = (rgb >> 16) & 0xFF;
+					int g = (rgb >> 8) & 0xFF;
+					int b = rgb & 0xFF;
+					if (r > 200 && g < 60 && b < 60) {
+						count++;
+					}
+				}
+			}
+			return count;
+		} catch (IOException e) {
+			throw new AssertionError("FAILED: could not read " + screenshot, e);
+		}
+	}
+
+	// ---------------------------------------------------------------- saving
+
+	private static void saving(ClientGameTestContext context) {
+		boolean ok = context.computeOnClient(mc -> {
+			Tweaks.get().mainHand.size = 0.4f;
+			Tweaks.get().sideShield = true;
+			Tweaks.get().swingSpeed = 150;
+			Tweaks.setHidden(Tweaks.Particle.EXPLOSIONS, true);
+			Tweaks.save();
+			Tweaks.get().mainHand.size = 1f; // throw away what is in memory...
+			Tweaks.get().sideShield = false;
+			Tweaks.load(); // ...and read the file back
+			boolean read = Tweaks.get().mainHand.size == 0.4f && Tweaks.get().sideShield && Tweaks.get().swingSpeed == 150
+					&& Tweaks.hidden(Tweaks.Particle.EXPLOSIONS);
+			Tweaks.resetAll();
+			return read;
+		});
+		if (!ok) {
+			throw new AssertionError("FAILED: tweaks were not read back from the file");
+		}
+		System.out.println("[TweaksTest] PASS: tweaks are saved and read back");
+	}
+
+	// ---------------------------------------------------------------- looks (screenshots)
+
+	private static void looks(ClientGameTestContext context, TestSingleplayerContext world) {
+		context.takeScreenshot("tweaks-held-normal");
+		context.runOnClient(mc -> {
+			Tweaks.get().mainHand.size = 0.5f;
+			Tweaks.get().mainHand.y = -0.3f;
+			Tweaks.get().offHand.size = 0.6f;
+			Tweaks.get().shieldLower = 0.4f;
+		});
+		context.waitTicks(3);
+		context.takeScreenshot("tweaks-held-small-shield-low");
+		context.runOnClient(mc -> {
+			Tweaks.get().mainHand.reset();
+			Tweaks.get().offHand.reset();
+			Tweaks.get().mainHand.rotZ = 90;
+			Tweaks.get().mainHand.x = -0.4f;
+		});
+		context.waitTicks(3);
+		context.takeScreenshot("tweaks-held-turned");
+		context.runOnClient(mc -> {
+			Tweaks.get().mainHand.reset();
+			Tweaks.get().shieldLower = 0;
+		});
+
+		// Blocking with the off hand shield: centred normally, at the side with side shield.
+		context.getInput().holdKey(options -> options.keyUse);
+		context.waitTicks(10);
+		context.takeScreenshot("tweaks-blocking-normal");
+		context.runOnClient(mc -> Tweaks.get().sideShield = true);
+		context.waitTicks(3);
+		context.takeScreenshot("tweaks-blocking-side-shield");
+		boolean blocking = context.computeOnClient(mc -> mc.player.isBlocking());
+		context.getInput().releaseKey(options -> options.keyUse);
+		context.runOnClient(mc -> Tweaks.get().sideShield = false);
+		if (!blocking) {
+			throw new AssertionError("FAILED: player should still really block with side shield on");
+		}
+		System.out.println("[TweaksTest] PASS: still blocking with side shield (look at the screenshots)");
+
+		// Fire overlay
+		context.runOnClient(mc -> Tweaks.previewFire());
+		context.waitTicks(3);
+		context.takeScreenshot("tweaks-fire-normal");
+		context.runOnClient(mc -> {
+			Tweaks.get().fireLower = 0.5f;
+			Tweaks.previewFire();
+		});
+		context.waitTicks(3);
+		context.takeScreenshot("tweaks-fire-low");
+		context.runOnClient(mc -> {
+			Tweaks.get().hideFire = true;
+			Tweaks.previewFire();
+		});
+		context.waitTicks(3);
+		context.takeScreenshot("tweaks-fire-hidden");
+		context.runOnClient(mc -> {
+			Tweaks.get().hideFire = false;
+			Tweaks.get().fireLower = 0;
+		});
+
+		// Totem pop
+		context.runOnClient(mc -> mc.player.displayItemActivation(new ItemStack(Items.TOTEM_OF_UNDYING)));
+		context.waitTicks(8);
+		context.takeScreenshot("tweaks-totem-normal");
+		context.runOnClient(mc -> {
+			Tweaks.get().totemSize = 0.35f;
+			mc.player.displayItemActivation(new ItemStack(Items.TOTEM_OF_UNDYING));
+		});
+		context.waitTicks(8);
+		context.takeScreenshot("tweaks-totem-small");
+		context.runOnClient(mc -> Tweaks.get().totemSize = 1f);
+		context.waitTicks(40);
+	}
+
+	// ---------------------------------------------------------------- screens
+
+	private static void screens(ClientGameTestContext context) {
+		context.runOnClient(mc -> {
+			Tweaks.get().mainHand.size = 0.4f;
+			Tweaks.get().crosshair = Tweaks.Crosshair.CUSTOM.name();
+			Tweaks.setHidden(Tweaks.Particle.CRIT, true);
+			Tweaks.get().totemSize = 0.5f;
+		});
+		for (TweaksScreen.Section section : TweaksScreen.Section.values()) {
+			context.runOnClient(mc -> TweaksScreen.section = section);
+			context.setScreen(TweaksScreen::new);
+			context.waitTicks(5);
+			context.takeScreenshot("tweaks-screen-" + section.name().toLowerCase(java.util.Locale.ROOT));
+		}
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> TweaksScreen.section = TweaksScreen.Section.HELD);
+	}
+}

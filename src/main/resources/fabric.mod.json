@@ -1,0 +1,39 @@
+{
+	"schemaVersion": 1,
+	"id": "myutils",
+	"version": "${version}",
+	"name": "My Utils",
+	"description": "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview and tab info. Type /myutils for the main menu. Client-side only.",
+	"authors": [
+		"Not_osmium"
+	],
+	"license": "MIT",
+	"icon": "assets/myutils/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"myutils.MyUtils",
+			"statshud.StatsHudClient",
+			"damagepreview.DamagePreview",
+			"tabinfo.TabInfo"
+		],
+		"myutils_menu": [
+			"statshud.StatsHudMenu",
+			"damagepreview.DamagePreviewMenu",
+			"tabinfo.TabInfoMenu"
+		],
+		"myutils_commands": [
+			"statshud.StatsHudMenu\$Commands",
+			"damagepreview.DamagePreviewMenu\$Commands"
+		]
+	},
+	"mixins": [
+		"statshud.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

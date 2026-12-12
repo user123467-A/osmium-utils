@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "myutils-test",
+	"version": "1.0.0",
+	"name": "My Utils tests",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"statshud.test.CommandGenTest",
+			"statshud.test.LockTest",
+			"statshud.test.TweaksTest",
+			"statshud.test.PackMixerTest",
+			"statshud.test.DamagePreviewTest",
+			"statshud.test.TabInfoTest",
+			"statshud.test.MenuTest",
+			"statshud.test.HudScreenshotTest"
+		],
+		"client": [
+			"statshud.test.TestCommands"
+		],
+		"myutils_commands": [
+			"statshud.test.TestCommands"
+		]
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"required": true,
+	"package": "statshud.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ScreenInvoker",
+		"AbstractContainerScreenAccessor",
+		"AbstractContainerScreenMixin",
+		"AbstractRecipeBookScreenMixin",
+		"MultiPlayerGameModeMixin",
+		"FirstPersonHandsMixin",
+		"LivingEntitySwingMixin",
+		"ScreenEffectRendererMixin",
+		"ParticleMixin",
+		"ClientLevelMixin",
+		"HudCrosshairMixin",
+		"LevelExtractorMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
