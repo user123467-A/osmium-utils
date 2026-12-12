@@ -32,7 +32,9 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+//? if >=1.21.9 {
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+//?}
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 //? if >=26.4 {
 /^import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
@@ -123,18 +125,20 @@ public final class Platform {
 
 	/** Runs once per frame while the world is being prepared for drawing. */
 	public static void onWorldFrame(Consumer<DeltaTracker> action) {
-		//? if fabric {
-		//? if >=26.1 {
+		//? if fabric && >=26.1 {
 		LevelExtractionEvents.END_EXTRACTION.register(context -> action.accept(context.deltaTracker()));
-		//?} elif >=1.21.9 {
+		//?} elif fabric && >=1.21.9 {
 		/*net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.END_EXTRACTION.register(context -> action.accept(context.tickCounter()));
-		*///?} else {
+		*///?} elif fabric {
 		/*net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(context -> action.accept(context.tickCounter()));
-		*///?}
-		//?} else {
+		*///?} elif >=1.21.9 {
 		/*NeoForge.EVENT_BUS.addListener((ExtractLevelRenderStateEvent event) -> action.accept(event.getDeltaTracker()));
+		*///?} else {
+		/*NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel event) ->
+				action.accept(event.getPartialTick()));
 		*///?}
 	}
+
 
 	/** Runs after any screen has set up its buttons (again after every resize). */
 	public static void onScreenInit(Consumer<Screen> action) {
@@ -170,6 +174,80 @@ public final class Platform {
 		/*SCREEN_REMOVE.computeIfAbsent(screen, s -> new ArrayList<>()).add(action);
 		*///?}
 	}
+
+	/** Runs before the features start. */
+	static void setup() {
+		//? if <1.21.11 {
+		/*onWorldFrame(delta -> WORLD_TEXT.clear());
+		hud(Identifier.fromNamespaceAndPath("osmiumutils", "world_text"), (graphics, delta) -> drawWorldText(graphics));
+		*///?}
+	}
+
+	//? if <1.21.11 {
+	/*private record WorldText(String text, net.minecraft.world.phys.Vec3 pos, int color, float scale) {
+	}
+
+	private static final List<WorldText> WORLD_TEXT = new ArrayList<>();
+
+	/^*
+	 * Before 1.21.11 there is no billboard text in the world, so text that would float there is drawn on the
+	 * HUD at the same spot and size instead. {@code scale} is the text gizmo's scale (16ths of a block per pixel).
+	 ^/
+	public static void worldText(String text, net.minecraft.world.phys.Vec3 pos, int color, float scale) {
+		WORLD_TEXT.add(new WorldText(text, pos, color, scale));
+	}
+
+	private static void drawWorldText(GuiGraphicsExtractor graphics) {
+		Minecraft mc = Minecraft.getInstance();
+		net.minecraft.client.Camera camera = mc.gameRenderer.getMainCamera();
+		net.minecraft.world.phys.Vec3 eye = camera.getPosition();
+		org.joml.Vector3f look = camera.getLookVector();
+		org.joml.Vector3f up = camera.getUpVector();
+		for (WorldText t : WORLD_TEXT) {
+			net.minecraft.world.phys.Vec3 rel = t.pos().subtract(eye);
+			if (rel.x * look.x() + rel.y * look.y() + rel.z * look.z() < 0.1) {
+				continue; // behind the camera
+			}
+			double unit = t.scale() / 16.0;
+			net.minecraft.world.phys.Vec3 top = project(t.pos());
+			net.minecraft.world.phys.Vec3 below = project(t.pos().add(-up.x() * unit, -up.y() * unit, -up.z() * unit));
+			float x = (float) ((top.x + 1) / 2 * graphics.guiWidth());
+			float y = (float) ((1 - top.y) / 2 * graphics.guiHeight());
+			float pixel = (float) ((top.y - below.y) / 2 * graphics.guiHeight());
+			if (!(pixel > 0)) {
+				continue;
+			}
+			//? if >=1.21.6 {
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(x, y);
+			graphics.pose().scale(pixel, pixel);
+			//?} else {
+			/^graphics.pose().pushPose();
+			graphics.pose().translate(x, y, 0);
+			graphics.pose().scale(pixel, pixel, 1);
+			^///?}
+			graphics.text(mc.font, t.text(), -mc.font.width(t.text()) / 2, 0, t.color(), false);
+			//? if >=1.21.6 {
+			graphics.pose().popMatrix();
+			//?} else {
+			/^graphics.pose().popPose();
+			^///?}
+		}
+	}
+
+	/^* A world position to screen coordinates (-1..1, y up). ^/
+	private static net.minecraft.world.phys.Vec3 project(net.minecraft.world.phys.Vec3 pos) {
+		Minecraft mc = Minecraft.getInstance();
+		//? if >=1.21.6 {
+		return mc.gameRenderer.projectPointToScreen(pos);
+		//?} else {
+		/^net.minecraft.client.Camera camera = mc.gameRenderer.getMainCamera();
+		org.joml.Matrix4f matrix = new org.joml.Matrix4f(mc.gameRenderer.getProjectionMatrix(mc.options.fov().get()))
+				.mul(new org.joml.Matrix4f().rotation(camera.rotation().conjugate(new org.joml.Quaternionf())));
+		return new net.minecraft.world.phys.Vec3(matrix.transformProject(pos.subtract(camera.getPosition()).toVector3f()));
+		^///?}
+	}
+	*///?}
 
 	/** The game's config folder. */
 	public static Path configDir() {

@@ -11,9 +11,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+//? if >=1.21.11 {
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
-import net.minecraft.util.ARGB;
+//?}
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -259,6 +260,9 @@ public class DamagePreview {
 		return String.format(Locale.ROOT, "%.1f", value);
 	}
 
+	/** The text gizmo's default scale. */
+	private static final float TEXT_SCALE = 0.32F;
+
 	private static void draw(Minecraft mc, float partialTick) {
 		if (target == null || result == null || mc.player == null) {
 			return;
@@ -266,23 +270,36 @@ public class DamagePreview {
 		Vec3 pos = target.getPosition(partialTick);
 		double distance = mc.player.getEyePosition(partialTick).distanceTo(pos);
 		// Grow with distance so it stays readable, like a name tag would not.
-		float scale = (float) (TextGizmo.Style.DEFAULT_SCALE * Settings.get().size.scale * Math.max(1.0, distance / 6.0));
-		double rowHeight = 0.24 * scale / TextGizmo.Style.DEFAULT_SCALE;
+		float scale = (float) (TEXT_SCALE * Settings.get().size.scale * Math.max(1.0, distance / 6.0));
+		double rowHeight = 0.24 * scale / TEXT_SCALE;
 		if (target.isRemoved()) {
 			return;
 		}
-		double y = target.getBbHeight() + (target.shouldShowName() ? 0.5 : 0.25) * scale / TextGizmo.Style.DEFAULT_SCALE;
+		double y = target.getBbHeight() + (target.shouldShowName() ? 0.5 : 0.25) * scale / TEXT_SCALE;
 
 		List<Line> lines = lines(result);
+		//? if >=1.21.11 {
 		try (var collection = mc.levelRenderer.collectPerFrameRenderThreadGizmos()) {
+		//?}
 			for (int i = lines.size() - 1; i >= 0; i--) {
 				Line line = lines.get(i);
 				// Dimmed while it only lingers after you looked away.
-				int color = inView ? line.color() : ARGB.multiplyAlpha(line.color(), 0.55f);
+				int color = inView ? line.color() : dim(line.color());
+				//? if >=1.21.11 {
 				Gizmos.billboardText(line.text(), pos.add(0, y, 0), TextGizmo.Style.forColorAndCentered(color).withScale(scale))
 						.setAlwaysOnTop();
+				//?} else {
+				/*Platform.worldText(line.text(), pos.add(0, y, 0), color, scale);
+				*///?}
 				y += rowHeight;
 			}
+		//? if >=1.21.11 {
 		}
+		//?}
+	}
+
+	private static int dim(int color) {
+		int alpha = (int) ((color >>> 24) * 0.55f);
+		return alpha << 24 | color & 0xFFFFFF;
 	}
 }

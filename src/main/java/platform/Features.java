@@ -6,6 +6,7 @@ final class Features {
 	}
 
 	static void init() {
+		Platform.setup();
 		new myutils.MyUtils().onInitializeClient();
 		new statshud.StatsHudClient().onInitializeClient();
 		new damagepreview.DamagePreview().onInitializeClient();

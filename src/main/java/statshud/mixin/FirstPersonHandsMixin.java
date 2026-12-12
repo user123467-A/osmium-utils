@@ -32,9 +32,12 @@ public class FirstPersonHandsMixin {
 	//?} elif >=26.2 {
 	/*private static final String ARM = "submitArmWithItem";
 	private static final String DRAW = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V";
-	*///?} else {
+	*///?} elif >=1.21.9 {
 	/*private static final String ARM = "renderArmWithItem";
 	private static final String DRAW = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V";
+	*///?} else {
+	/*private static final String ARM = "renderArmWithItem";
+	private static final String DRAW = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
 	*///?}
 
 	/** Position first, in screen space, so "up" is always up whatever the item does. */

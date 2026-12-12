@@ -17,8 +17,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
+//? if >=1.21.11 {
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.chat.numbers.StyledFormat;
@@ -300,26 +302,37 @@ public class TabInfo {
 		}
 	}
 
+	/** The text gizmo's default scale. */
+	private static final float TEXT_SCALE = 0.32F;
+
 	private static void draw(Minecraft mc, float partialTick) {
 		if (target == null || lines.isEmpty() || mc.player == null) {
 			return;
 		}
 		Vec3 pos = target.getPosition(partialTick);
 		double distance = mc.player.getEyePosition(partialTick).distanceTo(pos);
-		float scale = (float) (TextGizmo.Style.DEFAULT_SCALE * Math.max(1.0, distance / 6.0));
-		double rowHeight = 0.24 * scale / TextGizmo.Style.DEFAULT_SCALE;
-		double y = target.getBbHeight() + (target.shouldShowName() ? 0.5 : 0.25) * scale / TextGizmo.Style.DEFAULT_SCALE;
+		float scale = (float) (TEXT_SCALE * Math.max(1.0, distance / 6.0));
+		double rowHeight = 0.24 * scale / TEXT_SCALE;
+		double y = target.getBbHeight() + (target.shouldShowName() ? 0.5 : 0.25) * scale / TEXT_SCALE;
 		// Sit on top of the damage preview's rows if that feature is installed and showing this player.
 		y += OtherOverlays.rowsAbove(target) * rowHeight;
 
+		//? if >=1.21.11 {
 		try (var collection = mc.levelRenderer.collectPerFrameRenderThreadGizmos()) {
+		//?}
 			for (int i = lines.size() - 1; i >= 0; i--) {
 				Line line = lines.get(i);
+				//? if >=1.21.11 {
 				Gizmos.billboardText(line.text(), pos.add(0, y, 0), TextGizmo.Style.forColorAndCentered(line.color()).withScale(scale))
 						.setAlwaysOnTop();
+				//?} else {
+				/*Platform.worldText(line.text(), pos.add(0, y, 0), line.color(), scale);
+				*///?}
 				y += rowHeight;
 			}
+		//? if >=1.21.11 {
 		}
+		//?}
 	}
 
 	/** Turns a chat component into a string with § codes, which the text gizmo renders. */

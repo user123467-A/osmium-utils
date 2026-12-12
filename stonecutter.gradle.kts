@@ -34,8 +34,10 @@ stonecutter parameters {
         // Before 26.3.
         val pre263 = current.parsed < "26.3"
         swap(pre263, "InputConstants.Type.KEYBOARD", "InputConstants.Type.KEYSYM")
-        swap(pre263, "InputConstants.isKeyDown(InputConstants.",
+        swap(pre263 && current.parsed >= "1.21.9", "InputConstants.isKeyDown(InputConstants.",
             "InputConstants.isKeyDown(net.minecraft.client.Minecraft.getInstance().getWindow(), InputConstants.")
+        swap(current.parsed < "1.21.9", "InputConstants.isKeyDown(InputConstants.",
+            "InputConstants.isKeyDown(net.minecraft.client.Minecraft.getInstance().getWindow().getWindow(), InputConstants.")
         // Loot conditions weren't holders.
         swap(pre263, "Optional<Holder<LootItemCondition>> requirements", "Optional<LootItemCondition> requirements")
         swap(pre263, "requirements.get().value()", "requirements.get()")
@@ -61,8 +63,9 @@ stonecutter parameters {
         swap(pre262, "collectPerFrameRenderThreadGizmos()", "collectPerFrameGizmos()")
         swap(pre262, "rendering.v1.level.LevelExtractionEvents;", "rendering.v1.level.LevelRenderEvents;")
         swap(pre262, "LevelExtractionEvents.END_EXTRACTION", "LevelRenderEvents.END_EXTRACTION")
-        swap(pre262, "net.minecraft.advancements.predicates.", "net.minecraft.advancements.criterion.")
-        swap(pre262, "weapon.getDamageSource(player)",
+        val v1211to262 = pre262 && current.parsed >= "1.21.11"
+        swap(v1211to262, "net.minecraft.advancements.predicates.", "net.minecraft.advancements.criterion.")
+        swap(v1211to262, "weapon.getDamageSource(player)",
             "weapon.getDamageSource(player, () -> player.damageSources().playerAttack(player))")
         swap(pre262, "WorldPresets::createTestWorldDimensions", "WorldPresets::createFlatWorldDimensions")
 
@@ -71,7 +74,10 @@ stonecutter parameters {
         swap(pre261, "GuiGraphicsExtractor", "GuiGraphics")
         swapRegex(pre261, "\\b(g|graphics)\\.text\\(", "\$1.drawString(")
         swapRegex(pre261, "\\b(g|graphics)\\.centeredText\\(", "\$1.drawCenteredString(")
-        swapRegex(pre261, "\\b(g|graphics)\\.outline\\(", "\$1.renderOutline(")
+        val v1219to1210 = current.parsed >= "1.21.9" && current.parsed < "1.21.11"
+        swapRegex(pre261 && !v1219to1210, "\\b(g|graphics)\\.outline\\(", "\$1.renderOutline(")
+        swapRegex(v1219to1210, "\\b(g|graphics)\\.outline\\(", "\$1.submitOutline(")
+        swap(v1219to1210, "event.hasControlDownWithQuirk()", "event.hasControlDown()")
         swap(pre261, "void extractRenderState(", "void render(")
         swap(pre261, "super.extractRenderState(", "super.render(")
         swap(pre261, "void extractBackground(", "void renderBackground(")
@@ -82,7 +88,41 @@ stonecutter parameters {
         swap(pre261, "\"handleContainerInput\"", "\"handleInventoryMouseClick\"")
         swap(pre261, "ContainerInput", "ClickType")
 
-        // Before 1.21.11: Identifier was ResourceLocation.
-        swapRegex(current.parsed < "1.21.11", "\\bIdentifier\\b", "ResourceLocation")
+        // Before 1.21.11: Identifier was ResourceLocation; predicates were in "critereon".
+        val pre1211 = current.parsed < "1.21.11"
+        swapRegex(pre1211, "\\bIdentifier\\b", "ResourceLocation")
+        swap(pre1211, "net.minecraft.advancements.predicates.", "net.minecraft.advancements.critereon.")
+        swap(pre1211, "weapon.getDamageSource(player)", "java.util.Objects.requireNonNullElseGet(" +
+            "weapon.getItem().getDamageSource(player), () -> player.damageSources().playerAttack(player))")
+        swap(pre1211, "mc.debugEntries.isOverlayVisible()", "mc.getDebugOverlay().showDebugScreen()")
+        // Keys had no sort order inside their category.
+        swapRegex(pre1211, ", category, \\d\\)\\);", ", category));")
+
+        // Before 1.21.9: no input event objects (platform.MouseButtonEvent / KeyEvent stand in), and
+        // key categories were plain translation keys.
+        val pre1219 = current.parsed < "1.21.9"
+        swap(pre1219, "import net.minecraft.client.input.MouseButtonEvent;", "import platform.MouseButtonEvent;")
+        swap(pre1219, "import net.minecraft.client.input.KeyEvent;", "import platform.KeyEvent;")
+        swap(pre1219, "public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {",
+            "public boolean mouseClicked(double mouseX0, double mouseY0, int button0) { " +
+            "MouseButtonEvent event = new MouseButtonEvent(mouseX0, mouseY0, button0); boolean doubleClick = false;")
+        swap(pre1219, "super.mouseClicked(event, doubleClick)", "super.mouseClicked(event.x(), event.y(), event.button())")
+        swap(pre1219, "public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {",
+            "public boolean mouseDragged(double mouseX0, double mouseY0, int button0, double dx, double dy) { " +
+            "MouseButtonEvent event = new MouseButtonEvent(mouseX0, mouseY0, button0);")
+        swap(pre1219, "super.mouseDragged(event, dx, dy)", "super.mouseDragged(event.x(), event.y(), event.button(), dx, dy)")
+        swap(pre1219, "public boolean mouseReleased(MouseButtonEvent event) {",
+            "public boolean mouseReleased(double mouseX0, double mouseY0, int button0) { " +
+            "MouseButtonEvent event = new MouseButtonEvent(mouseX0, mouseY0, button0);")
+        swap(pre1219, "super.mouseReleased(event)", "super.mouseReleased(event.x(), event.y(), event.button())")
+        swap(pre1219, "public boolean keyPressed(KeyEvent event) {",
+            "public boolean keyPressed(int key0, int scancode0, int modifiers0) { " +
+            "KeyEvent event = new KeyEvent(key0, scancode0, modifiers0);")
+        swap(pre1219, "super.keyPressed(event)", "super.keyPressed(event.key(), event.scancode(), event.modifiers())")
+        swap(pre1219, "KeyMapping.Category category = KeyCategory.get();", "String category = KeyCategory.get();")
+        swapRegex(pre1219, "new FontDescription\\.Resource\\(\\w+\\.parse\\(FONTS\\[font\\]\\)\\)", "ResourceLocation.parse(FONTS[font])")
+        swap(pre1219, "import net.minecraft.network.chat.FontDescription;", "")
+        swap(pre1219, "getProfile().name()", "getProfile().getName()")
+        swapRegex(pre1219, "new ChatScreen\\((\\w+), false\\)", "new ChatScreen(\$1)")
     }
 }

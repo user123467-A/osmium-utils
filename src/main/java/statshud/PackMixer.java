@@ -36,7 +36,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
+//? if >=1.21.9 {
 import net.minecraft.server.packs.metadata.pack.PackFormat;
+//?}
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.resources.IoSupplier;
@@ -657,22 +659,28 @@ public final class PackMixer {
 	}
 
 	private static String packMeta() {
-		PackFormat format = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES);
 		JsonObject pack = new JsonObject();
 		pack.addProperty("description", "Mixed with Stats HUD");
+		//? if >=1.21.9 {
+		PackFormat format = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES);
 		pack.add("min_format", formatJson(format));
 		pack.add("max_format", formatJson(format));
+		//?} else {
+		/*pack.addProperty("pack_format", SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES));
+		*///?}
 		JsonObject root = new JsonObject();
 		root.add("pack", pack);
 		return GSON.toJson(root);
 	}
 
+//? if >=1.21.9 {
 	private static JsonElement formatJson(PackFormat format) {
 		var array = new com.google.gson.JsonArray();
 		array.add(format.major());
 		array.add(format.minor());
 		return array;
 	}
+//?}
 
 	private static void deleteFolder(Path folder) throws IOException {
 		if (!Files.exists(folder)) {

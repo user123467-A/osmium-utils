@@ -18,6 +18,8 @@ public class ClientLevelMixin {
 		}
 	}
 
+	// Before 1.21.9 the cracks come from ParticleEngine (ParticleEngineMixin).
+	//? if >=1.21.9 {
 	//? if >=26.3 {
 	@Inject(method = "addBreakingBlockEffects", at = @At("HEAD"), cancellable = true)
 	//?} else {
@@ -28,4 +30,5 @@ public class ClientLevelMixin {
 			info.cancel();
 		}
 	}
+	//?}
 }

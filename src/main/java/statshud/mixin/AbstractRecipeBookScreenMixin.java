@@ -8,7 +8,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
+//? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import statshud.StatsHudClient;
 
 /**
@@ -18,15 +20,26 @@ import statshud.StatsHudClient;
 @Mixin(AbstractRecipeBookScreen.class)
 public class AbstractRecipeBookScreenMixin {
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+	//? if >=1.21.9 {
 	private void statshud$lockButtonsFirst(MouseButtonEvent event, boolean doubleClick,
 			CallbackInfoReturnable<Boolean> info) {
-		if (event.button() != 0) {
+		double mouseX = event.x(), mouseY = event.y();
+		int mouseButton = event.button();
+	//?} else {
+	/*private void statshud$lockButtonsFirst(double mouseX, double mouseY, int mouseButton,
+			CallbackInfoReturnable<Boolean> info) {
+	*///?}
+		if (mouseButton != 0) {
 			return;
 		}
 		for (Button button : StatsHudClient.LOCK_BUTTONS) {
-			if (button.visible && button.isMouseOver(event.x(), event.y())) {
+			if (button.visible && button.isMouseOver(mouseX, mouseY)) {
 				button.playDownSound(Minecraft.getInstance().getSoundManager());
+				//? if >=1.21.9 {
 				button.onPress(event);
+				//?} else {
+				/*button.onPress();
+				*///?}
 				info.setReturnValue(true);
 				return;
 			}

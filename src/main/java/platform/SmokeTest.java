@@ -105,9 +105,14 @@ public final class SmokeTest {
 		return (List) Platform.entrypoints("myutils_menu", Consumer.class);
 	}
 
+	private static int waiting;
+
 	private static void tick(Minecraft mc) {
 		if (mc.player == null || mc.level == null) {
-			if (!joining && mc.gui.screen() instanceof TitleScreen) {
+			// Join from the title screen, or from whatever first screen the game opened (e.g. after
+			// another version rewrote options.txt) once loading is done.
+			if (!joining && mc.gui.overlay() == null && (mc.gui.screen() instanceof TitleScreen || ++waiting > 100)) {
+				log("joining from " + (mc.gui.screen() == null ? "no screen" : mc.gui.screen().getClass().getName()));
 				joining = true;
 				joinWorld(mc);
 			}
