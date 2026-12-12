@@ -16,7 +16,11 @@ import statshud.Tweaks;
 public class LevelExtractorMixin {
 	@ModifyExpressionValue(method = "*", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/player/LocalPlayer;isOnFire()Z"))
+	//? if >=1.21.6 {
 	private boolean statshud$previewFire(boolean onFire) {
+	//?} else {
+	/*private static boolean statshud$previewFire(boolean onFire) { // the screen effects were static
+	*///?}
 		return onFire || Tweaks.firePreview();
 	}
 }

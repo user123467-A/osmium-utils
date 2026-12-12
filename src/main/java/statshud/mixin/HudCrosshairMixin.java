@@ -8,7 +8,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 /*import net.minecraft.client.gui.GuiPipeline;
 *///?} elif >=26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//?} else {
+//?} elif >=1.21.6 {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
 *///?}
 
@@ -28,10 +28,18 @@ public class HudCrosshairMixin {
 	@WrapWithCondition(method = "extractCrosshair", at = @At(value = "INVOKE", ordinal = 0,
 			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
 	private boolean statshud$crosshair(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x,
-	//?} else {
+	//?} elif >=1.21.6 {
 	/*@WrapWithCondition(method = "extractCrosshair", at = @At(value = "INVOKE", ordinal = 0,
 			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
 	private boolean statshud$crosshair(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x,
+	*///?} elif >=1.21.2 {
+	/*@WrapWithCondition(method = "extractCrosshair", at = @At(value = "INVOKE", ordinal = 0,
+			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Ljava/util/function/Function;Lnet/minecraft/resources/Identifier;IIII)V"))
+	private boolean statshud$crosshair(GuiGraphicsExtractor graphics, java.util.function.Function<?, ?> renderType, Identifier sprite, int x,
+	*///?} else {
+	/*@WrapWithCondition(method = "extractCrosshair", at = @At(value = "INVOKE", ordinal = 0,
+			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/Identifier;IIII)V"))
+	private boolean statshud$crosshair(GuiGraphicsExtractor graphics, Identifier sprite, int x,
 	*///?}
 			int y, int w, int h) {
 		Tweaks.Crosshair shape = Tweaks.crosshair();

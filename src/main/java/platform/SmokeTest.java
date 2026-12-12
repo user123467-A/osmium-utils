@@ -153,9 +153,12 @@ public final class SmokeTest {
 		//?} elif >=1.21.11 {
 		/*LevelSettings settings = new LevelSettings(id, GameType.SURVIVAL, false, Difficulty.EASY, true,
 				new net.minecraft.world.level.gamerules.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
-		*///?} else {
+		*///?} elif >=1.21.2 {
 		/*LevelSettings settings = new LevelSettings(id, GameType.SURVIVAL, false, Difficulty.EASY, true,
 				new net.minecraft.world.level.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
+		*///?} else {
+		/*LevelSettings settings = new LevelSettings(id, GameType.SURVIVAL, false, Difficulty.EASY, true,
+				new net.minecraft.world.level.GameRules(), WorldDataConfiguration.DEFAULT);
 		*///?}
 		mc.createWorldOpenFlows().createFreshLevel(id, settings, SelectWorldScreen.TEST_OPTIONS,
 				WorldPresets::createTestWorldDimensions, new TitleScreen());
@@ -188,8 +191,13 @@ public final class SmokeTest {
 		//?} else {
 		/*var target = mc.getMainRenderTarget();
 		*///?}
+		//? if >=1.21.6 {
 		Screenshot.grab(mc.gameDirectory, NAME + "-" + step + ".png", target, 1, message -> {
 		});
+		//?} else {
+		/*Screenshot.grab(mc.gameDirectory, NAME + "-" + step + ".png", target, message -> {
+		});
+		*///?}
 	}
 
 	private static void log(String message) {

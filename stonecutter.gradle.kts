@@ -67,7 +67,7 @@ stonecutter parameters {
         swap(v1211to262, "net.minecraft.advancements.predicates.", "net.minecraft.advancements.criterion.")
         swap(v1211to262, "weapon.getDamageSource(player)",
             "weapon.getDamageSource(player, () -> player.damageSources().playerAttack(player))")
-        swap(pre262, "WorldPresets::createTestWorldDimensions", "WorldPresets::createFlatWorldDimensions")
+        swap(pre262 && current.parsed >= "1.21.2", "WorldPresets::createTestWorldDimensions", "WorldPresets::createFlatWorldDimensions")
 
         // Before 26.1 (1.21.x): the GUI drawing class was GuiGraphics, and "extract" methods were "render".
         val pre261 = current.parsed < "26.1"
@@ -92,7 +92,7 @@ stonecutter parameters {
         val pre1211 = current.parsed < "1.21.11"
         swapRegex(pre1211, "\\bIdentifier\\b", "ResourceLocation")
         swap(pre1211, "net.minecraft.advancements.predicates.", "net.minecraft.advancements.critereon.")
-        swap(pre1211, "weapon.getDamageSource(player)", "java.util.Objects.requireNonNullElseGet(" +
+        swap(pre1211 && current.parsed >= "1.21.2", "weapon.getDamageSource(player)", "java.util.Objects.requireNonNullElseGet(" +
             "weapon.getItem().getDamageSource(player), () -> player.damageSources().playerAttack(player))")
         swap(pre1211, "mc.debugEntries.isOverlayVisible()", "mc.getDebugOverlay().showDebugScreen()")
         // Keys had no sort order inside their category.
@@ -124,5 +124,23 @@ stonecutter parameters {
         swap(pre1219, "import net.minecraft.network.chat.FontDescription;", "")
         swap(pre1219, "getProfile().name()", "getProfile().getName()")
         swapRegex(pre1219, "new ChatScreen\\((\\w+), false\\)", "new ChatScreen(\$1)")
+
+        // Before 1.21.6.
+        val pre1216 = current.parsed < "1.21.6"
+        swap(pre1216, "SharedConstants.getCurrentVersion().packVersion(", "SharedConstants.getCurrentVersion().getPackVersion(")
+
+        // Before 1.21.5.
+        val pre1215 = current.parsed < "1.21.5"
+        swap(pre1215, "MobEffects.RESISTANCE", "MobEffects.DAMAGE_RESISTANCE")
+        swap(pre1215, "getInventory().getSelectedItem()", "getInventory().getSelected()")
+
+        // Before 1.21.2 (1.21 and 1.21.1).
+        val pre1212 = current.parsed < "1.21.2"
+        swap(pre1212, "weapon.getDamageSource(player)", "player.damageSources().playerAttack(player)")
+        swap(pre1212, "EquipmentSlot.VALUES", "EquipmentSlot.values()")
+        swapRegex(pre1212, "\\bItemUseAnimation\\b", "UseAnim")
+        swap(pre1212, "lookupOrThrow(Registries.ENCHANTMENT)", "registryOrThrow(Registries.ENCHANTMENT)")
+        swap(pre1212, "lookupOrThrow(Registries.DAMAGE_TYPE).get(key)", "registryOrThrow(Registries.DAMAGE_TYPE).getHolder(key)")
+        swap(pre1212, "WorldPresets::createTestWorldDimensions", "WorldPresets::createNormalWorldDimensions")
     }
 }

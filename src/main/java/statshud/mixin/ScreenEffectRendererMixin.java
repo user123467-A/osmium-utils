@@ -37,6 +37,8 @@ public class ScreenEffectRendererMixin {
 		pose.popPose();
 	}
 
+	// Before 1.21.6 the totem is drawn by GameRenderer (GameRendererTotemMixin).
+	//? if >=1.21.6 {
 	@Inject(method = "renderItemActivationAnimation", at = @At("HEAD"), cancellable = true)
 	private void statshud$hideTotem(CallbackInfo info) {
 		if (Tweaks.get().totemSize <= 0f) {
@@ -50,4 +52,5 @@ public class ScreenEffectRendererMixin {
 		float size = Tweaks.get().totemSize;
 		pose.scale(x * size, y * size, z * size);
 	}
+	//?}
 }

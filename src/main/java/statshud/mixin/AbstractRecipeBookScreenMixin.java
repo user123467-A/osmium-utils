@@ -7,7 +7,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+//? if >=1.21.2 {
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
+//?}
 //? if >=1.21.9 {
 import net.minecraft.client.input.MouseButtonEvent;
 //?}
@@ -17,7 +19,13 @@ import statshud.StatsHudClient;
  * The recipe book takes clicks before the screen's own buttons do, so a left
  * click on the Lock / Unlock buttons is handled here first.
  */
+//? if >=1.21.2 {
 @Mixin(AbstractRecipeBookScreen.class)
+//?} else {
+/*@Mixin({net.minecraft.client.gui.screens.inventory.InventoryScreen.class,
+		net.minecraft.client.gui.screens.inventory.CraftingScreen.class,
+		net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen.class})
+*///?}
 public class AbstractRecipeBookScreenMixin {
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
 	//? if >=1.21.9 {

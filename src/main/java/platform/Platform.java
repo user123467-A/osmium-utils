@@ -133,9 +133,15 @@ public final class Platform {
 		/*net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(context -> action.accept(context.tickCounter()));
 		*///?} elif >=1.21.9 {
 		/*NeoForge.EVENT_BUS.addListener((ExtractLevelRenderStateEvent event) -> action.accept(event.getDeltaTracker()));
-		*///?} else {
+		*///?} elif >=1.21.6 {
 		/*NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel event) ->
 				action.accept(event.getPartialTick()));
+		*///?} else {
+		/*NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent event) -> {
+			if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+				action.accept(event.getPartialTick());
+			}
+		});
 		*///?}
 	}
 
