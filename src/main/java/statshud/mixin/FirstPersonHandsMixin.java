@@ -6,28 +6,41 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
-import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
-import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.ShieldItem;
 import statshud.Tweaks;
 
-/** Held item size / position / turn, shield height and the side shield. First person only. */
-@Mixin(FirstPersonHandsAndItemsRenderer.class)
+/**
+ * Held item size / position / turn, shield height and the side shield. First person only.
+ * The values are picked from the method's arguments by type, so only the names below change per version.
+ */
+//? if >=26.3 {
+@Mixin(net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer.class)
+//?} else {
+/*@Mixin(net.minecraft.client.renderer.ItemInHandRenderer.class)
+*///?}
 public class FirstPersonHandsMixin {
+	//? if >=26.3 {
+	private static final String ARM = "submitArmWithItem";
+	private static final String DRAW = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V";
+	//?} elif >=26.2 {
+	/*private static final String ARM = "submitArmWithItem";
+	private static final String DRAW = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V";
+	*///?} else {
+	/*private static final String ARM = "renderArmWithItem";
+	private static final String DRAW = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V";
+	*///?}
+
 	/** Position first, in screen space, so "up" is always up whatever the item does. */
-	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE",
-			target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
-	private void statshud$moveItem(PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float partialTicks,
-			float pitch, InteractionHand hand, float swing, ItemStack stack, float equip, PoseStack pose,
-			SubmitNodeCollector collector, int light, CallbackInfo info) {
+	@Inject(method = ARM, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", shift = At.Shift.AFTER))
+	private void statshud$moveItem(CallbackInfo info, @Local(argsOnly = true) InteractionHand hand,
+			@Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) PoseStack pose) {
 		if (stack.isEmpty()) {
 			return;
 		}
@@ -42,29 +55,35 @@ public class FirstPersonHandsMixin {
 	}
 
 	/** Size and turn last, right before the item is drawn, so it grows and turns around itself. */
-	@Inject(method = "submitArmWithItem", at = @At(value = "INVOKE",
-			target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
-	private void statshud$scaleItem(PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, float partialTicks,
-			float pitch, InteractionHand hand, float swing, ItemStack stack, float equip, PoseStack pose,
-			SubmitNodeCollector collector, int light, CallbackInfo info) {
+	@Inject(method = ARM, at = @At(value = "INVOKE", target = DRAW))
+	private void statshud$scaleItem(CallbackInfo info, @Local(argsOnly = true) InteractionHand hand,
+			@Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) PoseStack pose) {
 		Tweaks.Held held = Tweaks.held(hand, stack);
 		float side = Tweaks.side(hand);
 		if (held.rotX != 0) {
-			pose.rotateDegrees(Axis.XP, held.rotX);
+			rotate(pose, Axis.XP, held.rotX);
 		}
 		if (held.rotY != 0) {
-			pose.rotateDegrees(Axis.YP, held.rotY * side);
+			rotate(pose, Axis.YP, held.rotY * side);
 		}
 		if (held.rotZ != 0) {
-			pose.rotateDegrees(Axis.ZP, held.rotZ * side);
+			rotate(pose, Axis.ZP, held.rotZ * side);
 		}
 		if (held.size != 1f) {
 			pose.scale(held.size, held.size, held.size);
 		}
 	}
 
+	private static void rotate(PoseStack pose, Axis axis, float degrees) {
+		//? if >=26.3 {
+		pose.rotateDegrees(axis, degrees);
+		//?} else {
+		/*pose.mulPose(axis.rotationDegrees(degrees));
+		*///?}
+	}
+
 	/** Side shield: while blocking, draw the shield as if it were just held. */
-	@ModifyExpressionValue(method = "submitArmWithItem", at = @At(value = "INVOKE",
+	@ModifyExpressionValue(method = ARM, at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/world/item/ItemStack;getUseAnimation()Lnet/minecraft/world/item/ItemUseAnimation;"))
 	private ItemUseAnimation statshud$sideShield(ItemUseAnimation animation) {
 		if (animation == ItemUseAnimation.BLOCK && Tweaks.get().sideShield) {

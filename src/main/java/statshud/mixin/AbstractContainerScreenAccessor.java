@@ -17,6 +17,11 @@ public interface AbstractContainerScreenAccessor {
 	@Accessor("imageWidth")
 	int statshud$getImageWidth();
 
+	//? if >=26.4 {
+	/*@org.spongepowered.asm.mixin.gen.Invoker("getHoveredSlot")
+	net.minecraft.client.gui.components.inventory.SlotWidget statshud$getHoveredSlotWidget();
+	*///?} else {
 	@Accessor("hoveredSlot")
 	Slot statshud$getHoveredSlot();
+	//?}
 }

@@ -50,7 +50,8 @@ public class MultiPlayerGameModeMixin {
 		}
 	}
 
-	/** Q / Ctrl+Q while holding a locked item. */
+	//? if >=26.3 {
+	/** Q / Ctrl+Q while holding a locked item (before 26.3: LocalPlayerDropMixin). */
 	@Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)
 	private void statshud$protectDrop(LocalPlayer player, boolean fullStack, CallbackInfo info) {
 		if (Locks.isLocked(player.getInventory().getSelectedItem())) {
@@ -58,4 +59,5 @@ public class MultiPlayerGameModeMixin {
 			info.cancel();
 		}
 	}
+	//?}
 }

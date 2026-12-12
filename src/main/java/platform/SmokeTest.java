@@ -56,7 +56,19 @@ public final class SmokeTest {
 		step("damage-preview-settings", () -> menu("Damage Preview|Settings"));
 		step("tab-info-settings", () -> menu("Tab Info|Settings"));
 		step("stats-hud-settings", () -> menu("Stats HUD|Settings"));
-		step("inventory-locks", () -> open(new InventoryScreen(Minecraft.getInstance().player)));
+		step("inventory-locks", () -> {
+			// Lock the sword, so the red lock overlay shows in the screenshot.
+			var player = Minecraft.getInstance().player;
+			for (var slot : player.inventoryMenu.slots) {
+				if (slot.getItem().is(net.minecraft.world.item.Items.DIAMOND_SWORD)) {
+					statshud.Locks.resetMode();
+					statshud.Locks.setMode(statshud.Locks.Mode.LOCK);
+					statshud.Locks.applyMode(slot);
+					statshud.Locks.resetMode();
+				}
+			}
+			open(new InventoryScreen(player));
+		});
 		step("fire-particles", () -> {
 			open(null);
 			statshud.Tweaks.previewFire();
@@ -158,7 +170,7 @@ public final class SmokeTest {
 	}
 
 	private static void screenshot(Minecraft mc, String step) {
-		//? if >=26.1 {
+		//? if >=26.2 {
 		var target = mc.gameRenderer.mainRenderTarget();
 		//?} else {
 		/*var target = mc.getMainRenderTarget();

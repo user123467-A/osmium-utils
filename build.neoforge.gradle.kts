@@ -55,7 +55,16 @@ tasks {
         )
         props.forEach { (k, v) -> inputs.property(k, v) }
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
-        filesMatching("*.mixins.json") { expand("java" to "JAVA_${requiredJava.majorVersion}") }
+        // Lists only the mixin classes active in this version's source (Stonecutter comments out the others).
+        dependsOn("stonecutterGenerate")
+        outputs.upToDateWhen { false } // the mixin list depends on the Java sources, which aren't inputs here
+        val javaDirs = sourceSets.main.get().java.srcDirs
+        filesMatching("*.mixins.json") {
+            val mixins = javaDirs.flatMap { it.resolve("statshud/mixin").listFiles()?.toList() ?: emptyList() }
+                .filter { f -> f.name.endsWith(".java") && Regex("(?s)/\\*.*?\\*/").replace(f.readText(), "").lines().any { it.startsWith("@Mixin(") } }
+                .map { "\"${it.nameWithoutExtension}\"" }.sorted()
+            expand("java" to "JAVA_${requiredJava.majorVersion}", "mixins" to mixins.joinToString(", ", "[", "]"))
+        }
         exclude("fabric.mod.json")
     }
 

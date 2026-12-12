@@ -5,11 +5,14 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
-import net.minecraft.client.renderer.extract.LevelExtractor;
 import statshud.Tweaks;
 
 /** The Tweaks "Preview fire" button: shows the fire overlay for a few seconds without setting you on fire. */
-@Mixin(LevelExtractor.class)
+//? if >=26.3 {
+@Mixin(net.minecraft.client.renderer.extract.LevelExtractor.class)
+//?} else {
+/*@Mixin(net.minecraft.client.renderer.ScreenEffectRenderer.class)
+*///?}
 public class LevelExtractorMixin {
 	@ModifyExpressionValue(method = "*", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/player/LocalPlayer;isOnFire()Z"))

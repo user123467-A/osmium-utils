@@ -20,7 +20,7 @@ public class AbstractContainerScreenMixin {
 		if (Locks.mode() == Locks.Mode.NONE) {
 			return;
 		}
-		Slot slot = ((AbstractContainerScreenAccessor) this).statshud$getHoveredSlot();
+		Slot slot = statshud$hovered();
 		if (slot != null) {
 			Locks.applyMode(slot);
 			info.setReturnValue(true);
@@ -30,16 +30,27 @@ public class AbstractContainerScreenMixin {
 	/** Also swallow the release of that click, which is when the game would move the item. */
 	@Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
 	private void statshud$lockModeRelease(MouseButtonEvent event, CallbackInfoReturnable<Boolean> info) {
-		if (Locks.mode() != Locks.Mode.NONE && ((AbstractContainerScreenAccessor) this).statshud$getHoveredSlot() != null) {
+		if (Locks.mode() != Locks.Mode.NONE && statshud$hovered() != null) {
 			info.setReturnValue(true);
 		}
 	}
 
-	/** Red overlay on locked items, in every screen that shows the player's inventory. */
+	private Slot statshud$hovered() {
+		//? if >=26.4 {
+		/*var widget = ((AbstractContainerScreenAccessor) this).statshud$getHoveredSlotWidget();
+		return widget == null ? null : widget.slot();
+		*///?} else {
+		return ((AbstractContainerScreenAccessor) this).statshud$getHoveredSlot();
+		//?}
+	}
+
+	//? if <26.4 {
+	/** Red overlay on locked items, in every screen that shows the player's inventory (26.4+: SlotWidgetMixin). */
 	@Inject(method = "extractSlot", at = @At("TAIL"))
 	private void statshud$drawLock(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo info) {
 		if (Locks.isLocked(slot)) {
 			Locks.drawLocked(graphics, slot.x, slot.y);
 		}
 	}
+	//?}
 }

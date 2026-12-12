@@ -2,7 +2,7 @@
 
 # Osmium Utils
 
-Osmium Utils is a client-side Fabric mod that bundles a handful of quality-of-life tools into one menu. Everything runs
+Osmium Utils is a client-side mod for Fabric and NeoForge that bundles a handful of quality-of-life tools into one menu. Everything runs
 on your side only, so it works on any server, and nothing shows you information the game doesn't already give you.
 
 - Stats HUD
@@ -25,11 +25,11 @@ Options → Controls → Key Binds → Osmium Utils.
 
 ## Requirements
 
-Minecraft 26.3, Fabric Loader 0.20.1+, Fabric API, Java 25.
+Minecraft 26.1 to 26.4, Java 25. Fabric (with Fabric API) or NeoForge.
 
 ## Building
 
-`./gradlew build`, the jar ends up in `build/libs/`.
+`./gradlew build` builds every version and loader; the jars end up in `versions/<version>-<loader>/build/libs/`.
 
 ## License
 
