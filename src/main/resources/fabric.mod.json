@@ -33,7 +33,7 @@
 		"statshud.mixins.json"
 	],
 	"depends": {
-		"fabricloader": ">=0.20.1",
+		"fabricloader": ">=0.16.10",
 		"minecraft": "${minecraft}",
 		"java": ">=${java}",
 		"fabric-api": "*"

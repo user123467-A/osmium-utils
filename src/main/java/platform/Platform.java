@@ -30,7 +30,11 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+//? if >=26.4 {
+/^import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+^///?} else {
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+//?}
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -93,7 +97,11 @@ public final class Platform {
 	/** Draws on the HUD, above everything else. */
 	public static void hud(Identifier id, Hud hud) {
 		//? if fabric {
+		//? if >=26.4 {
+		/*HudElementRegistry.addLast(id, g -> hud.draw(g, g.deltaTracker()));
+		*///?} else {
 		HudElementRegistry.addLast(id, hud::draw);
+		//?}
 		//?} else {
 		/*HUDS.put(id, hud);
 		*///?}
@@ -120,7 +128,11 @@ public final class Platform {
 	/** Draws on top of this screen every frame, until it is set up again or closed. */
 	public static void afterScreenDraw(Screen screen, ScreenDraw draw) {
 		//? if fabric {
+		//? if >=26.4 {
+		/*ScreenEvents.afterExtract(screen).register((s, graphics) -> draw.draw(s, graphics));
+		*///?} else {
 		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> draw.draw(s, graphics));
+		//?}
 		//?} else {
 		/*SCREEN_DRAW.computeIfAbsent(screen, s -> new ArrayList<>()).add(draw);
 		*///?}
@@ -180,7 +192,12 @@ public final class Platform {
 	// Called once from the NeoForge entry point, before any feature registers anything.
 	static void init(IEventBus modBus) {
 		modBus.addListener((RegisterKeyMappingsEvent event) -> KEYS.forEach(event::register));
+		//? if >=26.4 {
+		/^modBus.addListener((RegisterHudLayersEvent event) ->
+				HUDS.forEach((id, hud) -> event.registerAboveAll(id, g -> hud.draw(g, g.deltaTracker()))));
+		^///?} else {
 		modBus.addListener((RegisterGuiLayersEvent event) -> HUDS.forEach((id, hud) -> event.registerAboveAll(id, hud::draw)));
+		//?}
 		NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Pre event) -> SCREEN_DRAW.remove(event.getScreen()));
 		NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> SCREEN_INIT.forEach(a -> a.accept(event.getScreen())));
 		NeoForge.EVENT_BUS.addListener((ScreenEvent.Render.Post event) -> {

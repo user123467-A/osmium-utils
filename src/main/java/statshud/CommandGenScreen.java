@@ -455,7 +455,22 @@ public class CommandGenScreen extends Screen {
 	/** The server only tells the client about commands it is allowed to use. */
 	private static boolean canUse(String command) {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.getConnection() != null && mc.getConnection().getCommands().getRoot().getChild(command.split(" ")[0]) != null;
+		if (mc.getConnection() == null) {
+			return false;
+		}
+		//? if >=26.4 {
+		/*// The command tree moved into a SuggestionBox whose dispatcher isn't public.
+		try {
+			var field = net.minecraft.commands.CommandBox.class.getDeclaredField("dispatcher");
+			field.setAccessible(true);
+			var dispatcher = (com.mojang.brigadier.CommandDispatcher<?>) field.get(mc.getConnection().commandSuggestions());
+			return dispatcher.getRoot().getChild(command.split(" ")[0]) != null;
+		} catch (ReflectiveOperationException e) {
+			return true;
+		}
+		*///?} else {
+		return mc.getConnection().getCommands().getRoot().getChild(command.split(" ")[0]) != null;
+		//?}
 	}
 
 	private void putInChat() {
