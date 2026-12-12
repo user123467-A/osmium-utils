@@ -1,0 +1,78 @@
+plugins {
+    // Applies the right Loom for the Minecraft version (remapping before 26.1, plain after)
+    id("dev.kikugie.loom-back-compat")
+}
+
+version = "${sc.properties["mod.version"]}+${sc.current.version}"
+base.archivesName = "${sc.properties["mod.id"]}-fabric"
+
+val requiredJava: JavaVersion = when {
+    sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
+    else -> JavaVersion.VERSION_21
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:${sc.current.version}")
+    loomx.applyMojangMappings()
+    modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
+}
+
+loom {
+    runConfigs.all {
+        runDirectory = rootProject.file("run")
+    }
+}
+
+// In-game tests (src/gametest) only run on the newest Fabric version: older Fabric API has no client game tests.
+if (sc.current.version == sc.properties["test.version"]) {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = "osmiumutils-test"
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = true
+        }
+    }
+    // The tests aren't version-conditioned, so they're read straight from the root folder.
+    sourceSets.named("gametest") {
+        java.setSrcDirs(listOf(rootProject.file("src/gametest/java")))
+        resources.setSrcDirs(listOf(rootProject.file("src/gametest/resources")))
+    }
+}
+
+java {
+    targetCompatibility = requiredJava
+    sourceCompatibility = requiredJava
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+    }
+}
+
+tasks {
+    processResources {
+        val props = mapOf(
+            "id" to sc.properties["mod.id"],
+            "name" to sc.properties["mod.name"],
+            "version" to sc.properties["mod.version"],
+            "minecraft" to sc.properties["mod.mc_compat"],
+            "java" to requiredJava.majorVersion,
+        )
+        props.forEach { (k, v) -> inputs.property(k, v) }
+        filesMatching("fabric.mod.json") { expand(props) }
+        filesMatching("*.mixins.json") { expand("java" to "JAVA_${requiredJava.majorVersion}") }
+        exclude("META-INF/neoforge.mods.toml")
+    }
+
+    withType<Jar> {
+        from(rootProject.file("LICENSE"))
+    }
+
+    register<Copy>("buildAndCollect") {
+        group = "build"
+        description = "Builds the mod jar and copies it to build/libs/{mod version}/ at the root"
+        from(loomx.modJar.flatMap { it.archiveFile })
+        into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
+    }
+}

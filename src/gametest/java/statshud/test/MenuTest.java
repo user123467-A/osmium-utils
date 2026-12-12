@@ -145,6 +145,10 @@ public class MenuTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		context.runOnClient(mc -> mc.gui.setScreen(new myutils.CommandsScreen(mc.gui.screen())));
 		context.waitTicks(3);
+		// The test commands come last, below the fold: scroll down to them.
+		context.getInput().setCursorPos(200 * scale, 100 * scale);
+		context.getInput().scroll(-10);
+		context.waitTicks(3);
 		clickCommandButton(context, "/mutest ran", true);
 		check(context, net.minecraft.client.gui.screens.ChatScreen.class);
 		String typed = context.computeOnClient(mc -> {

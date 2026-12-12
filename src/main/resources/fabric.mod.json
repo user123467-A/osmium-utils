@@ -1,8 +1,8 @@
 {
 	"schemaVersion": 1,
-	"id": "osmiumutils",
+	"id": "${id}",
 	"version": "${version}",
-	"name": "Osmium Utils",
+	"name": "${name}",
 	"description": "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview and tab info. Type /osmium for the main menu. Client-side only.",
 	"authors": [
 		"Not_osmium"
@@ -37,8 +37,8 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.3",
-		"java": ">=25",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
 		"fabric-api": "*"
 	}
 }
