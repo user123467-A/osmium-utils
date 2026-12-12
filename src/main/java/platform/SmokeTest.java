@@ -142,8 +142,16 @@ public final class SmokeTest {
 			mc.createWorldOpenFlows().openWorld(id, () -> mc.gui.setScreen(new TitleScreen()));
 			return;
 		}
+		//? if >=26.1 {
 		LevelSettings settings = new LevelSettings(id, GameType.SURVIVAL,
 				new LevelSettings.DifficultySettings(Difficulty.EASY, false, false), true, WorldDataConfiguration.DEFAULT);
+		//?} elif >=1.21.11 {
+		/*LevelSettings settings = new LevelSettings(id, GameType.SURVIVAL, false, Difficulty.EASY, true,
+				new net.minecraft.world.level.gamerules.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
+		*///?} else {
+		/*LevelSettings settings = new LevelSettings(id, GameType.SURVIVAL, false, Difficulty.EASY, true,
+				new net.minecraft.world.level.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
+		*///?}
 		mc.createWorldOpenFlows().createFreshLevel(id, settings, SelectWorldScreen.TEST_OPTIONS,
 				WorldPresets::createTestWorldDimensions, new TitleScreen());
 	}

@@ -16,12 +16,16 @@ import net.minecraft.resources.Identifier;
 
 //? if fabric {
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+//? if >=26.1 {
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+//?} else {
+/*import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+*///?}
 import net.fabricmc.loader.api.FabricLoader;
 //?} else {
 /*import net.minecraft.commands.Commands;
@@ -61,7 +65,11 @@ public final class Platform {
 	/** Registers a key binding and returns it. */
 	public static KeyMapping key(KeyMapping key) {
 		//? if fabric {
+		//? if >=26.1 {
 		return KeyMappingHelper.registerKeyMapping(key);
+		//?} else {
+		/*return KeyBindingHelper.registerKeyBinding(key);
+		*///?}
 		//?} else {
 		/*KEYS.add(key);
 		return key;
@@ -81,7 +89,11 @@ public final class Platform {
 	public static void command(String name, Runnable action) {
 		//? if fabric {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) ->
+				//? if >=26.1 {
 				dispatcher.register(ClientCommands.literal(name).executes(c -> {
+				//?} else {
+				/*dispatcher.register(ClientCommandManager.literal(name).executes(c -> {
+				*///?}
 					action.run();
 					return 1;
 				})));
@@ -98,10 +110,12 @@ public final class Platform {
 	public static void hud(Identifier id, Hud hud) {
 		//? if fabric {
 		//? if >=26.4 {
-		/*HudElementRegistry.addLast(id, g -> hud.draw(g, g.deltaTracker()));
-		*///?} else {
-		HudElementRegistry.addLast(id, hud::draw);
-		//?}
+		/*net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(id, g -> hud.draw(g, g.deltaTracker()));
+		*///?} elif >=1.21.6 {
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(id, hud::draw);
+		//?} else {
+		/*net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(hud::draw);
+		*///?}
 		//?} else {
 		/*HUDS.put(id, hud);
 		*///?}
@@ -110,7 +124,13 @@ public final class Platform {
 	/** Runs once per frame while the world is being prepared for drawing. */
 	public static void onWorldFrame(Consumer<DeltaTracker> action) {
 		//? if fabric {
+		//? if >=26.1 {
 		LevelExtractionEvents.END_EXTRACTION.register(context -> action.accept(context.deltaTracker()));
+		//?} elif >=1.21.9 {
+		/*net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.END_EXTRACTION.register(context -> action.accept(context.tickCounter()));
+		*///?} else {
+		/*net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(context -> action.accept(context.tickCounter()));
+		*///?}
 		//?} else {
 		/*NeoForge.EVENT_BUS.addListener((ExtractLevelRenderStateEvent event) -> action.accept(event.getDeltaTracker()));
 		*///?}
@@ -131,7 +151,11 @@ public final class Platform {
 		//? if >=26.4 {
 		/*ScreenEvents.afterExtract(screen).register((s, graphics) -> draw.draw(s, graphics));
 		*///?} else {
+		//? if >=26.1 {
 		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> draw.draw(s, graphics));
+		//?} else {
+		/*ScreenEvents.afterRender(screen).register((s, graphics, mouseX, mouseY, delta) -> draw.draw(s, graphics));
+		*///?}
 		//?}
 		//?} else {
 		/*SCREEN_DRAW.computeIfAbsent(screen, s -> new ArrayList<>()).add(draw);

@@ -65,5 +65,24 @@ stonecutter parameters {
         swap(pre262, "weapon.getDamageSource(player)",
             "weapon.getDamageSource(player, () -> player.damageSources().playerAttack(player))")
         swap(pre262, "WorldPresets::createTestWorldDimensions", "WorldPresets::createFlatWorldDimensions")
+
+        // Before 26.1 (1.21.x): the GUI drawing class was GuiGraphics, and "extract" methods were "render".
+        val pre261 = current.parsed < "26.1"
+        swap(pre261, "GuiGraphicsExtractor", "GuiGraphics")
+        swapRegex(pre261, "\\b(g|graphics)\\.text\\(", "\$1.drawString(")
+        swapRegex(pre261, "\\b(g|graphics)\\.centeredText\\(", "\$1.drawCenteredString(")
+        swapRegex(pre261, "\\b(g|graphics)\\.outline\\(", "\$1.renderOutline(")
+        swap(pre261, "void extractRenderState(", "void render(")
+        swap(pre261, "super.extractRenderState(", "super.render(")
+        swap(pre261, "void extractBackground(", "void renderBackground(")
+        swap(pre261, "super.extractBackground(", "super.renderBackground(")
+        swap(pre261, "\"extractSlot\"", "\"renderSlot\"")
+        swap(pre261, "\"extractCrosshair\"", "\"renderCrosshair\"")
+        swapRegex(pre261, "sendOverlayMessage\\((.*)\\);", "displayClientMessage(\$1, true);")
+        swap(pre261, "\"handleContainerInput\"", "\"handleInventoryMouseClick\"")
+        swap(pre261, "ContainerInput", "ClickType")
+
+        // Before 1.21.11: Identifier was ResourceLocation.
+        swapRegex(current.parsed < "1.21.11", "\\bIdentifier\\b", "ResourceLocation")
     }
 }
