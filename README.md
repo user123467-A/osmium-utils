@@ -25,7 +25,7 @@ Options → Controls → Key Binds → Osmium Utils.
 
 ## Requirements
 
-Minecraft 26.1 to 26.4, Java 25. Fabric (with Fabric API) or NeoForge.
+Minecraft 1.21 to 26.4. Fabric (with Fabric API) or NeoForge.
 
 ## Building
 
