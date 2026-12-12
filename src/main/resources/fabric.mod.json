@@ -1,9 +1,9 @@
 {
 	"schemaVersion": 1,
-	"id": "myutils",
+	"id": "osmiumutils",
 	"version": "${version}",
-	"name": "My Utils",
-	"description": "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview and tab info. Type /myutils for the main menu. Client-side only.",
+	"name": "Osmium Utils",
+	"description": "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview and tab info. Type /osmium for the main menu. Client-side only.",
 	"authors": [
 		"Not_osmium"
 	],

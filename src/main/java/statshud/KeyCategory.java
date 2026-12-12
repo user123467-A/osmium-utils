@@ -7,7 +7,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 
 /**
- * The shared "My Utils" heading in Controls. Every feature keeps its own copy of this class
+ * The shared "Osmium Utils" heading in Controls. Every feature keeps its own copy of this class
  * (no shared imports), and whichever loads first registers the category; the rest reuse that
  * same instance, since Controls groups keys by the exact category object.
  */

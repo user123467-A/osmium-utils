@@ -3,7 +3,7 @@ plugins {
 }
 
 base {
-	archivesName = 'my-utils'
+	archivesName = 'osmium-utils'
 }
 
 dependencies {
@@ -34,7 +34,7 @@ java {
 fabricApi {
 	configureTests {
 		createSourceSet = true
-		modId = "myutils-test"
+		modId = "osmiumutils-test"
 		enableGameTests = false
 		enableClientGameTests = true
 		eula = true

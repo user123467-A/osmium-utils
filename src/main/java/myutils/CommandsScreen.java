@@ -48,7 +48,7 @@ public class CommandsScreen extends Screen {
 	private long copiedAt;
 
 	public CommandsScreen(Screen parent) {
-		super(Component.literal("My Utils commands"));
+		super(Component.literal("Osmium Utils commands"));
 		this.parent = parent;
 	}
 
@@ -56,7 +56,7 @@ public class CommandsScreen extends Screen {
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	public static List<Row> rows() {
 		Map<String, List<String[]>> sections = new LinkedHashMap<>();
-		sections.computeIfAbsent("My Utils", k -> new ArrayList<>()).add(new String[] {"/myutils", "Open the My Utils menu"});
+		sections.computeIfAbsent("Osmium Utils", k -> new ArrayList<>()).add(new String[] {"/osmium", "Open the Osmium Utils menu"});
 		for (Supplier supplier : FabricLoader.getInstance().getEntrypoints("myutils_commands", Supplier.class)) {
 			try {
 				for (var e : ((Map<String, String>) supplier.get()).entrySet()) {
@@ -108,7 +108,7 @@ public class CommandsScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
-		g.centeredText(this.font, "My Utils commands", this.width / 2, 8, GOLD);
+		g.centeredText(this.font, "Osmium Utils commands", this.width / 2, 8, GOLD);
 		int cmdWidth = 0;
 		for (Row r : rows) {
 			if (r.command() != null) {

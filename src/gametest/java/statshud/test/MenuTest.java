@@ -17,7 +17,7 @@ import tabinfo.TabInfo;
 import tabinfo.TabInfoScreen;
 
 /**
- * My Utils main menu: M opens it; each feature has an ON/OFF switch with Settings under it
+ * Osmium Utils main menu: M opens it; each feature has an ON/OFF switch with Settings under it
  * (or one Open button); clicking with the mouse flips the feature, Settings opens its screen,
  * and closing settings comes back to the menu.
  */
@@ -38,7 +38,7 @@ public class MenuTest implements FabricClientGameTest {
 			context.getInput().pressKey(InputConstants.KEY_M);
 			context.waitTicks(5);
 			if (!context.computeOnClient(mc -> mc.gui.screen() instanceof MenuScreen)) {
-				throw new AssertionError("FAILED: M did not open the My Utils menu");
+				throw new AssertionError("FAILED: M did not open the Osmium Utils menu");
 			}
 			List<String> labels = labels(context);
 			System.out.println("[MenuTest] buttons: " + labels);
@@ -47,7 +47,7 @@ public class MenuTest implements FabricClientGameTest {
 			if (!labels.equals(want)) {
 				throw new AssertionError("FAILED: menu buttons are " + labels + ", wanted " + want);
 			}
-			context.takeScreenshot("my-utils-menu");
+			context.takeScreenshot("osmium-utils-menu");
 
 			click(context, "Tab Info", "ON");
 			if (context.computeOnClient(mc -> TabInfo.enabled()) || !labels(context).contains("Tab Info|OFF")) {
@@ -101,7 +101,7 @@ public class MenuTest implements FabricClientGameTest {
 		List<String> commands = context.computeOnClient(mc -> ((myutils.CommandsScreen) mc.gui.screen()).shown().stream()
 				.filter(r -> r.command() != null).map(myutils.CommandsScreen.Row::command).toList());
 		System.out.println("[MenuTest] commands: " + commands);
-		for (String want : List.of("/myutils", "/packmixer", "/tweaks", "/cmdgen",
+		for (String want : List.of("/osmium", "/packmixer", "/tweaks", "/cmdgen",
 				"/damagepreview", "/mutest ran", "/mutest copy <x>")) {
 			if (!commands.contains(want)) {
 				throw new AssertionError("FAILED: commands list has no " + want + ": " + commands);
@@ -184,7 +184,7 @@ public class MenuTest implements FabricClientGameTest {
 		context.waitTicks(5);
 	}
 
-	/** Every key from every feature sits under the one "My Utils" heading in Controls, menu key first. */
+	/** Every key from every feature sits under the one "Osmium Utils" heading in Controls, menu key first. */
 	private static void checkControls(ClientGameTestContext context) {
 		List<String> problems = context.computeOnClient(mc -> {
 			List<String> bad = new java.util.ArrayList<>();
@@ -210,15 +210,15 @@ public class MenuTest implements FabricClientGameTest {
 			if (count != TestKeys.KEYS.size()) {
 				bad.add("expected " + TestKeys.KEYS.size() + " keys, found " + count);
 			}
-			if (mine != null && !mine.label().getString().equals("My Utils")) {
+			if (mine != null && !mine.label().getString().equals("Osmium Utils")) {
 				bad.add("heading reads " + mine.label().getString());
 			}
 			return bad;
 		});
 		if (!problems.isEmpty()) {
-			throw new AssertionError("FAILED: keys not all under My Utils: " + problems);
+			throw new AssertionError("FAILED: keys not all under Osmium Utils: " + problems);
 		}
-		System.out.println("[MenuTest] PASS: all " + TestKeys.KEYS.size() + " keys under one My Utils heading, none bound by default");
+		System.out.println("[MenuTest] PASS: all " + TestKeys.KEYS.size() + " keys under one Osmium Utils heading, none bound by default");
 		context.runOnClient(mc -> mc.gui.setScreen(
 				new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, mc.options)));
 		context.waitTicks(5);
@@ -227,7 +227,7 @@ public class MenuTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(w / 2 * scale, 120 * scale);
 		context.getInput().scroll(-1000);
 		context.waitTicks(5);
-		context.takeScreenshot("controls-my-utils");
+		context.takeScreenshot("controls-osmium-utils");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);
 	}

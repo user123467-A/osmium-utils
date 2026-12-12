@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.KeyMapping;
 
 /**
- * My Utils keys start unbound for players, so tests bind the keys they press first.
+ * Osmium Utils keys start unbound for players, so tests bind the keys they press first.
  * These are the keys the tests were written for.
  */
 final class TestKeys {

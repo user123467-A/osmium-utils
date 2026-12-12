@@ -9,4 +9,4 @@ pluginManagement {
 	}
 }
 
-rootProject.name = 'my-utils'
+rootProject.name = 'osmium-utils'

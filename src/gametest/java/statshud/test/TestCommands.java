@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 
 /**
  * Test-only commands for MenuTest: a /mutest command and enough list entries that the commands
- * list has to scroll and one has an argument, which My Utils' own few commands don't give.
+ * list has to scroll and one has an argument, which Osmium Utils' own few commands don't give.
  */
 public class TestCommands implements ClientModInitializer, Supplier<Map<String, String>> {
 	static boolean ran;

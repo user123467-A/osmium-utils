@@ -53,7 +53,7 @@ public class MenuScreen extends Screen {
 	private Button commandsButton;
 
 	public MenuScreen() {
-		super(Component.literal("My Utils"));
+		super(Component.literal("Osmium Utils"));
 	}
 
 	/** Every button from every feature, in entrypoint order. */
@@ -139,7 +139,7 @@ public class MenuScreen extends Screen {
 			b.getKey().setMessage(Component.literal(b.getValue().text()));
 		}
 		super.extractRenderState(g, mouseX, mouseY, delta);
-		g.centeredText(this.font, "My Utils", this.width / 2, 8, GOLD);
+		g.centeredText(this.font, "Osmium Utils", this.width / 2, 8, GOLD);
 		for (Heading h : headings) {
 			g.text(this.font, h.text(), h.x() + 2, h.y() + 2, GRAY, true);
 		}

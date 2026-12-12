@@ -1,4 +1,4 @@
-# My Utils
+# Osmium Utils
 
 A client-side Fabric mod with a handful of quality-of-life tools: a stats HUD, item locks, a command generator,
 a resource pack mixer with a pixel editor, visual tweaks, a damage preview and tab-list info above players.
@@ -10,11 +10,11 @@ somewhere; it just puts it where you can see it.
 
 ## Getting started
 
-Type **`/myutils`** to open the main menu. Every feature has an ON/OFF switch and a Settings button there, and the
+Type **`/osmium`** to open the main menu. Every feature has an ON/OFF switch and a Settings button there, and the
 **Commands** button in the bottom left lists every command with buttons to copy it or put it in chat.
 
 All keys start **unbound**, so nothing clashes with your other mods. Set the ones you want under
-**Options > Controls > Key Binds > My Utils**.
+**Options > Controls > Key Binds > Osmium Utils**.
 
 ## Features
 
@@ -63,7 +63,7 @@ pieces show in its settings screen; your picks are remembered per server.
 
 | Command | What it does |
 | --- | --- |
-| `/myutils` | Open the main menu |
+| `/osmium` | Open the main menu |
 | `/cmdgen` | Open the command generator |
 | `/tweaks` | Open tweaks |
 | `/packmixer` | Open the pack mixer |

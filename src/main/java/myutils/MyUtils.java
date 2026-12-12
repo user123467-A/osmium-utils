@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 
 /**
- * My Utils main menu: one key (M, or /myutils) opens a screen with a button for every
+ * Osmium Utils main menu: one key (M, or /osmium) opens a screen with a button for every
  * feature's menus and toggles.
  *
  * Standalone: features are found through the "myutils_menu" entrypoint, whose classes
@@ -19,7 +19,7 @@ import net.minecraft.client.KeyMapping;
  * be moved into its own mod. See {@link MenuScreen} for the label format.
  */
 public class MyUtils implements ClientModInitializer {
-	public static final String ID = "myutils";
+	public static final String ID = "osmium";
 	private static boolean openMenu;
 
 	@Override

@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
- * Buttons for the My Utils main menu ("myutils_menu" entrypoint): per feature an ON/OFF
+ * Buttons for the Osmium Utils main menu ("myutils_menu" entrypoint): per feature an ON/OFF
  * switch and a Settings button under it, or one button that opens the feature. Uses only JDK
  * types for the hand-off, so this package doesn't depend on the menu.
  */
@@ -36,7 +36,7 @@ public class StatsHudMenu implements Consumer<BiConsumer<Supplier<String>, Runna
 	}
 
 	/**
-	 * Commands for the My Utils commands list ("myutils_commands" entrypoint): "Section|/command" to what it does.
+	 * Commands for the Osmium Utils commands list ("myutils_commands" entrypoint): "Section|/command" to what it does.
 	 * JDK types only, so no dependency on the menu.
 	 */
 	public static class Commands implements Supplier<Map<String, String>> {
