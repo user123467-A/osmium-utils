@@ -1,6 +1,7 @@
 plugins {
     // Applies the right Loom for the Minecraft version (remapping before 26.1, plain after)
     id("dev.kikugie.loom-back-compat")
+    id("com.modrinth.minotaur") version "2.10.0"
 }
 
 version = "${sc.properties["mod.version"]}+${sc.current.version}"
@@ -91,4 +92,21 @@ tasks {
         from(loomx.modJar.flatMap { it.archiveFile })
         into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
     }
+}
+
+// Modrinth upload: `./gradlew modrinth` uploads every version and loader (`"<node>:modrinth"` for one).
+// The token comes from the MODRINTH_TOKEN environment variable and is never stored in the project.
+// Add -Pmodrinth.dryRun to check what would be sent without uploading anything.
+modrinth {
+    token = providers.environmentVariable("MODRINTH_TOKEN").orElse(providers.gradleProperty("modrinth.dryRun").map { "dry-run" })
+    projectId = providers.gradleProperty("modrinth.project").orElse("osmium-utils")
+    versionNumber = "${sc.properties["mod.version"]}+${sc.current.version}-fabric"
+    versionName = "Osmium Utils ${sc.properties["mod.version"]} (Fabric ${sc.current.version})"
+    versionType = "release"
+    uploadFile.set(loomx.modJar)
+    gameVersions.set((sc.properties.raw("mod.mc_releases").content as List<*>).map { it.toString() })
+    loaders.add("fabric")
+    changelog = rootProject.file("CHANGELOG.md").readText().substringAfter("## ").substringAfter("\n").substringBefore("\n## ").trim()
+    debugMode = providers.gradleProperty("modrinth.dryRun").isPresent
+    dependencies { required.project("fabric-api") }
 }
