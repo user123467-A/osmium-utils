@@ -99,7 +99,7 @@ tasks {
 // Add -Pmodrinth.dryRun to check what would be sent without uploading anything.
 modrinth {
     token = providers.environmentVariable("MODRINTH_TOKEN").orElse(providers.gradleProperty("modrinth.dryRun").map { "dry-run" })
-    projectId = providers.gradleProperty("modrinth.project").orElse("osmium-utils")
+    projectId = providers.gradleProperty("modrinth.project").orElse("df6p2eYA")
     versionNumber = "${sc.properties["mod.version"]}+${sc.current.version}-fabric"
     versionName = "Osmium Utils ${sc.properties["mod.version"]} (Fabric ${sc.current.version})"
     versionType = "release"
