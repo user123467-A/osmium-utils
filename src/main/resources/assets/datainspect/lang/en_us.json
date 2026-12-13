@@ -1,0 +1,8 @@
+{
+	"key.category.myutils.main": "Osmium Utils",
+	"key.datainspect.toggle": "Data Inspector: item data on/off",
+	"key.datainspect.overlay": "Data Inspector: entity overlay on/off",
+	"key.datainspect.lock": "Data Inspector: lock entity",
+	"key.datainspect.viewer": "Data Inspector: open viewer",
+	"key.datainspect.settings": "Data Inspector: settings"
+}

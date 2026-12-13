@@ -12,6 +12,7 @@
 			"statshud.test.PackMixerTest",
 			"statshud.test.DamagePreviewTest",
 			"statshud.test.TabInfoTest",
+			"statshud.test.DataInspectTest",
 			"statshud.test.MenuTest",
 			"statshud.test.HudScreenshotTest"
 		],

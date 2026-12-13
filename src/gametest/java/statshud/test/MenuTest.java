@@ -43,7 +43,8 @@ public class MenuTest implements FabricClientGameTest {
 			List<String> labels = labels(context);
 			System.out.println("[MenuTest] buttons: " + labels);
 			List<String> want = List.of("Stats HUD|OFF", "Stats HUD|Settings", "Packs & Tweaks|Open", "Command Generator|Open",
-					"Damage Preview|ON", "Damage Preview|Settings", "Tab Info|ON", "Tab Info|Settings");
+					"Damage Preview|ON", "Damage Preview|Settings", "Tab Info|ON", "Tab Info|Settings",
+					"Data Inspector|ON", "Data Inspector|Settings");
 			if (!labels.equals(want)) {
 				throw new AssertionError("FAILED: menu buttons are " + labels + ", wanted " + want);
 			}
@@ -102,7 +103,7 @@ public class MenuTest implements FabricClientGameTest {
 				.filter(r -> r.command() != null).map(myutils.CommandsScreen.Row::command).toList());
 		System.out.println("[MenuTest] commands: " + commands);
 		for (String want : List.of("/osmium", "/packmixer", "/tweaks", "/cmdgen",
-				"/damagepreview", "/mutest ran", "/mutest copy <x>")) {
+				"/damagepreview", "/datainspect", "/copyitemdata", "/mutest ran", "/mutest copy <x>")) {
 			if (!commands.contains(want)) {
 				throw new AssertionError("FAILED: commands list has no " + want + ": " + commands);
 			}
@@ -203,7 +204,7 @@ public class MenuTest implements FabricClientGameTest {
 			int count = 0;
 			for (var key : mc.options.keyMappings) {
 				String n = key.getName();
-				if (!(n.startsWith("key.statshud.") || n.startsWith("key.damagepreview.") || n.startsWith("key.tabinfo.")
+				if (!(n.startsWith("key.statshud.") || n.startsWith("key.damagepreview.") || n.startsWith("key.tabinfo.") || n.startsWith("key.datainspect.")
 						|| n.startsWith("key.myutils."))) {
 					continue;
 				}

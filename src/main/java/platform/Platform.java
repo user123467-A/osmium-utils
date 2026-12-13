@@ -146,6 +146,21 @@ public final class Platform {
 	}
 
 
+	/** Adds to item tooltips: called with the item and its tooltip rows, which can be appended to. */
+	public interface TooltipAdd {
+		void add(net.minecraft.world.item.ItemStack stack, List<net.minecraft.network.chat.Component> lines);
+	}
+
+	/** Runs whenever an item tooltip is built. */
+	public static void onTooltip(TooltipAdd add) {
+		//? if fabric {
+		net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> add.add(stack, lines));
+		//?} else {
+		/*NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) ->
+				add.add(event.getItemStack(), event.getToolTip()));
+		*///?}
+	}
+
 	/** Runs after any screen has set up its buttons (again after every resize). */
 	public static void onScreenInit(Consumer<Screen> action) {
 		//? if fabric {
@@ -287,8 +302,9 @@ public final class Platform {
 
 	/** NeoForge stand-in for the fabric.mod.json menu entrypoints: keep in step with fabric.mod.json. */
 	static final Map<String, List<String>> ENTRYPOINTS = Map.of(
-			"myutils_menu", List.of("statshud.StatsHudMenu", "damagepreview.DamagePreviewMenu", "tabinfo.TabInfoMenu"),
-			"myutils_commands", List.of("statshud.StatsHudMenu$Commands", "damagepreview.DamagePreviewMenu$Commands"));
+			"myutils_menu", List.of("statshud.StatsHudMenu", "damagepreview.DamagePreviewMenu", "tabinfo.TabInfoMenu", "datainspect.DataInspectMenu"),
+			"myutils_commands", List.of("statshud.StatsHudMenu$Commands", "damagepreview.DamagePreviewMenu$Commands",
+					"datainspect.DataInspectMenu$Commands"));
 
 	//? if neoforge {
 	/*private static final List<KeyMapping> KEYS = new ArrayList<>();

@@ -56,6 +56,31 @@ public final class SmokeTest {
 		step("damage-preview-settings", () -> menu("Damage Preview|Settings"));
 		step("tab-info-settings", () -> menu("Tab Info|Settings"));
 		step("stats-hud-settings", () -> menu("Stats HUD|Settings"));
+		step("data-inspect-settings", () -> menu("Data Inspector|Settings"));
+		step("data-inspect-viewer", () -> {
+			// Item and entity data must encode on every version; the overlay then shows the locked husk.
+			var player = Minecraft.getInstance().player;
+			var held = player.getMainHandItem();
+			String snbt = datainspect.DataInspect.itemSnbt(held, datainspect.Settings.Show.FULL);
+			String give = datainspect.DataInspect.giveCommand(held);
+			if (snbt == null || give == null || !snbt.contains("minecraft:diamond_sword")) {
+				throw new IllegalStateException("item data: " + snbt + " / " + give);
+			}
+			log("item data: " + snbt + " give: " + give);
+			net.minecraft.world.entity.Entity husk = player; // if the husk isn't found (normal worlds), read yourself
+			for (var e : player.level().getEntities(player, player.getBoundingBox().inflate(64),
+					e -> net.minecraft.world.entity.EntityType.getKey(e.getType()).getPath().equals("husk"))) {
+				husk = e;
+			}
+			var tag = datainspect.DataInspect.entityTag(husk);
+			if (tag == null || !tag.toString().contains("\"" + net.minecraft.world.entity.EntityType.getKey(husk.getType()) + "\"")) {
+				throw new IllegalStateException("entity data: " + tag);
+			}
+			log("entity data of " + husk.getType() + ": " + tag.toString().length() + " characters");
+			datainspect.DataInspect.lock(husk);
+			datainspect.Settings.get().entityOverlay = true;
+			open(new datainspect.ViewerScreen(null, "Diamond Sword", snbt, held.copy()));
+		});
 		step("inventory-locks", () -> {
 			// Lock the sword, so the red lock overlay shows in the screenshot.
 			var player = Minecraft.getInstance().player;

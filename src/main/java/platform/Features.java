@@ -11,6 +11,7 @@ final class Features {
 		new statshud.StatsHudClient().onInitializeClient();
 		new damagepreview.DamagePreview().onInitializeClient();
 		new tabinfo.TabInfo().onInitializeClient();
+		new datainspect.DataInspect().onInitializeClient();
 		// Development-only smoke test (see SmokeTest, which isn't in release jars).
 		if (System.getProperty("osmiumutils.smoketest") != null) {
 			try {

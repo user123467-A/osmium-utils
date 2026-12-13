@@ -21,7 +21,12 @@ final class TestKeys {
 			Map.entry("key.damagepreview.toggle", InputConstants.KEY_O),
 			Map.entry("key.damagepreview.settings", InputConstants.KEY_N),
 			Map.entry("key.tabinfo.toggle", InputConstants.KEY_I),
-			Map.entry("key.tabinfo.screen", InputConstants.KEY_U));
+			Map.entry("key.tabinfo.screen", InputConstants.KEY_U),
+			Map.entry("key.datainspect.toggle", InputConstants.KEY_B),
+			Map.entry("key.datainspect.overlay", InputConstants.KEY_V),
+			Map.entry("key.datainspect.lock", InputConstants.KEY_Z),
+			Map.entry("key.datainspect.viewer", InputConstants.KEY_X),
+			Map.entry("key.datainspect.settings", InputConstants.KEY_R));
 
 	private TestKeys() {
 	}

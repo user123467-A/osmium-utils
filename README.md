@@ -12,6 +12,7 @@ on your side only, so it works on any server, and nothing shows you information 
 - Tweaks (`/tweaks`)
 - Damage preview (`/damagepreview`)
 - Tab info
+- Data inspector: item data in tooltips, Ctrl+Shift+C to copy it (`/datainspect`)
 
 ## Getting started
 
