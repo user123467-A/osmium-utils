@@ -5,14 +5,7 @@
 Osmium Utils is a client-side mod for Fabric and NeoForge that bundles a handful of quality-of-life tools into one menu. Everything runs
 on your side only, so it works on any server, and nothing shows you information the game doesn't already give you.
 
-- Stats HUD
-- Item locks
-- Command generator (`/cmdgen`)
-- Pack mixer and pixel editor (`/packmixer`)
-- Tweaks (`/tweaks`)
-- Damage preview (`/damagepreview`)
-- Tab info
-- Data inspector: item data in tooltips, Ctrl+Shift+C to copy it (`/datainspect`)
+[Modrinth](https://modrinth.com/project/df6p2eYA) · [Changelog](CHANGELOG.md)
 
 ## Getting started
 
@@ -23,6 +16,43 @@ All keys start unbound so they don't clash with your other mods. Set the ones yo
 Options → Controls → Key Binds → Osmium Utils.
 
 ![Main menu](docs/menu.png)
+
+## Features
+
+**Stats HUD.** Your armor, damage, defense against each kind of hit, mining speed and fishing times.
+
+![Stats HUD](docs/stats-hud.png)
+
+**Item locks.** Lock items in your inventory so you can't drop or move them by accident.
+
+![Item locks](docs/locks.png)
+
+**Damage preview** (`/damagepreview`). Above the mob or player you look at: damage per hit and crit after their armor, and how many hits it takes.
+
+![Damage preview](docs/damage-preview.png)
+
+**Tab info.** Shows a player's tab-list rank, score, game mode and ping above their head. Pick which parts to show.
+
+![Tab info](docs/tab-info.png)
+
+**Data inspector** (`/datainspect`). Hold Shift over an item to see its data; Ctrl+Shift+C copies it as data or a `/give` command.
+There's also a viewer for the entity you look at.
+
+![Data inspector tooltip](docs/data-inspect.png)
+![Entity data viewer](docs/data-inspect-viewer.png)
+
+**Command generator** (`/cmdgen`). Build `/give`, `/summon`, `/effect` and `/attribute` commands with styled names and lore.
+
+![Command generator](docs/cmdgen.png)
+
+**Pack mixer and pixel editor** (`/packmixer`). Pick each texture from a different resource pack, or draw your own.
+
+![Pack mixer](docs/packmixer.png)
+![Pixel editor](docs/create.png)
+
+**Tweaks** (`/tweaks`). Smaller held items, lower fire, custom crosshair, hidden particles and more.
+
+![Tweaks](docs/tweaks.png)
 
 ## Requirements
 
