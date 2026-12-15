@@ -16,7 +16,7 @@ public class ParticleMixin {
 	@Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
 	private void statshud$hideParticle(ParticleOptions options, double x, double y, double z, double dx, double dy,
 			double dz, CallbackInfoReturnable<Particle> info) {
-		if (Tweaks.anyParticleHidden() && Tweaks.hides(options)) {
+		if (Tweaks.active() && Tweaks.anyParticleHidden() && Tweaks.hides(options)) {
 			info.setReturnValue(null);
 		}
 	}

@@ -126,6 +126,35 @@ public final class Tweaks {
 		return settings;
 	}
 
+	// Osmium Utils and Osmium PvP Utils both have these tweaks and share their config file. Only one of them
+	// applies them (the one whose Tweaks window was opened last), or every change would happen twice.
+	private static final String OWNER = "osmium.tweaks.owner";
+	private static final String ME = "statshud";
+	private static final Settings OFF = new Settings();
+	private static boolean wasActive = true;
+
+	/** True if this mod applies the tweaks. Reloads the file when it takes over from the other mod. */
+	public static boolean active() {
+		Object owner = System.getProperties().putIfAbsent(OWNER, ME);
+		boolean on = owner == null || ME.equals(owner);
+		if (on && !wasActive) {
+			load();
+		}
+		wasActive = on;
+		return on;
+	}
+
+	/** Makes this mod the one that applies the tweaks (its Tweaks window was opened). */
+	public static void claim() {
+		System.getProperties().put(OWNER, ME);
+		active();
+	}
+
+	/** The settings for the mixins: untouched defaults while the other mod applies the tweaks. */
+	public static Settings view() {
+		return active() ? get() : OFF;
+	}
+
 	// ------------------------------------------------------------------ held items
 
 	/** The settings that apply to this stack in this hand: its own override if it has one. */

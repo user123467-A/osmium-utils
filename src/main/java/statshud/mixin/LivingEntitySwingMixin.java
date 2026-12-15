@@ -18,7 +18,7 @@ public class LivingEntitySwingMixin {
 	/*@Inject(method = "getCurrentSwingDuration", at = @At("RETURN"), cancellable = true)
 	*///?}
 	private void statshud$swingSpeed(CallbackInfoReturnable<Integer> info) {
-		if ((Object) this == Minecraft.getInstance().player) {
+		if ((Object) this == Minecraft.getInstance().player && Tweaks.active()) {
 			info.setReturnValue(Tweaks.swingDuration(info.getReturnValue()));
 		}
 	}

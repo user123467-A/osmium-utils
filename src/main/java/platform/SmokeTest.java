@@ -81,6 +81,38 @@ public final class SmokeTest {
 			datainspect.Settings.get().entityOverlay = true;
 			open(new datainspect.ViewerScreen(null, "Diamond Sword", snbt, held.copy()));
 		});
+		step("image-text", () -> {
+			// A small picture as tooltip and book: both items must turn into /give commands on every version.
+			java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < 16; y++) {
+				for (int x = 0; x < 16; x++) {
+					img.setRGB(x, y, x < 4 && y < 4 ? 0 : 0xFF000000 | (x * 16) << 16 | (y * 16) << 8 | 0x80);
+				}
+			}
+			try {
+			java.nio.file.Path file = java.nio.file.Files.createTempFile("smoke", ".png");
+			javax.imageio.ImageIO.write(img, "png", file.toFile());
+			imagetext.Settings s = new imagetext.Settings();
+			s.imagePath = file.toString();
+			s.width = 24;
+			imagetext.Settings.set(s);
+			var grid = imagetext.Pixels.tooltipGrid(imagetext.Pixels.load(file), s);
+			String give = imagetext.ImageText.giveCommand(imagetext.ImageText.tooltipItem(grid, s));
+			String book = imagetext.ImageText.giveCommand(imagetext.ImageText.book("Smoke", "me",
+					imagetext.Pixels.bookPages(imagetext.Pixels.bookGrid(imagetext.Pixels.load(file), s))));
+			if (give == null || book == null || !give.contains("lore") || !book.contains("written_book_content")) {
+				throw new IllegalStateException("image text: " + give + " / " + book);
+			}
+			log("image text: " + grid.cols() + "x" + grid.rows() + ", tooltip command " + give.length() + ", book command " + book.length());
+			open(new imagetext.ImageTextScreen(null));
+			} catch (java.io.IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+		});
+		step("book-editor", () -> {
+			imagetext.Settings.get().bookPagesText = new java.util.ArrayList<>(java.util.List.of("&cRed &lbold&r and &#3366FFblue"));
+			open(new imagetext.BookEditorScreen(null));
+		});
 		step("inventory-locks", () -> {
 			// Lock the sword, so the red lock overlay shows in the screenshot.
 			var player = Minecraft.getInstance().player;

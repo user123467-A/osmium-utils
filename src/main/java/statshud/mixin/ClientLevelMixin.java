@@ -13,7 +13,7 @@ import statshud.Tweaks;
 public class ClientLevelMixin {
 	@Inject(method = "addDestroyBlockEffect", at = @At("HEAD"), cancellable = true)
 	private void statshud$hideDestroy(CallbackInfo info) {
-		if (Tweaks.hidden(Tweaks.Particle.BLOCK_BREAKING)) {
+		if (Tweaks.active() && Tweaks.hidden(Tweaks.Particle.BLOCK_BREAKING)) {
 			info.cancel();
 		}
 	}
@@ -26,7 +26,7 @@ public class ClientLevelMixin {
 	/*@Inject(method = "addBreakingBlockEffect", at = @At("HEAD"), cancellable = true)
 	*///?}
 	private void statshud$hideBreaking(CallbackInfo info) {
-		if (Tweaks.hidden(Tweaks.Particle.BLOCK_BREAKING)) {
+		if (Tweaks.active() && Tweaks.hidden(Tweaks.Particle.BLOCK_BREAKING)) {
 			info.cancel();
 		}
 	}

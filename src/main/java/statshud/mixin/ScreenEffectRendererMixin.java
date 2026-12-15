@@ -3,10 +3,11 @@ package statshud.mixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.ScreenEffectRenderer;
@@ -16,14 +17,14 @@ import statshud.Tweaks;
 @Mixin(ScreenEffectRenderer.class)
 public class ScreenEffectRendererMixin {
 	//? if >=26.2 {
-	private static final String FIRE = "submitFire";
+	private static final String statshud$FIRE = "submitFire";
 	//?} else {
-	/*private static final String FIRE = "renderFire";
+	/*private static final String statshud$FIRE = "renderFire";
 	*///?}
 
-	@Inject(method = FIRE, at = @At("HEAD"), cancellable = true)
+	@Inject(method = statshud$FIRE, at = @At("HEAD"), cancellable = true)
 	private static void statshud$fireStart(CallbackInfo info, @Local(argsOnly = true) PoseStack pose) {
-		Tweaks.Settings s = Tweaks.get();
+		Tweaks.Settings s = Tweaks.view();
 		if (s.hideFire) {
 			info.cancel();
 			return;
@@ -32,7 +33,7 @@ public class ScreenEffectRendererMixin {
 		pose.translate(0f, -0.6f * s.fireLower, 0f);
 	}
 
-	@Inject(method = FIRE, at = @At("RETURN"))
+	@Inject(method = statshud$FIRE, at = @At("RETURN"))
 	private static void statshud$fireEnd(CallbackInfo info, @Local(argsOnly = true) PoseStack pose) {
 		pose.popPose();
 	}
@@ -41,16 +42,16 @@ public class ScreenEffectRendererMixin {
 	//? if >=1.21.6 {
 	@Inject(method = "renderItemActivationAnimation", at = @At("HEAD"), cancellable = true)
 	private void statshud$hideTotem(CallbackInfo info) {
-		if (Tweaks.get().totemSize <= 0f) {
+		if (Tweaks.view().totemSize <= 0f) {
 			info.cancel();
 		}
 	}
 
-	@Redirect(method = "renderItemActivationAnimation", at = @At(value = "INVOKE",
+	@WrapOperation(method = "renderItemActivationAnimation", at = @At(value = "INVOKE",
 			target = "Lcom/mojang/blaze3d/vertex/PoseStack;scale(FFF)V"))
-	private void statshud$totemSize(PoseStack pose, float x, float y, float z) {
-		float size = Tweaks.get().totemSize;
-		pose.scale(x * size, y * size, z * size);
+	private void statshud$totemSize(PoseStack pose, float x, float y, float z, Operation<Void> original) {
+		float size = Tweaks.view().totemSize;
+		original.call(pose, x * size, y * size, z * size);
 	}
 	//?}
 }

@@ -14,7 +14,7 @@ import statshud.Tweaks;
 public class ParticleEngineMixin {
 	@Inject(method = "crack", at = @At("HEAD"), cancellable = true)
 	private void statshud$hideBreaking(CallbackInfo info) {
-		if (Tweaks.hidden(Tweaks.Particle.BLOCK_BREAKING)) {
+		if (Tweaks.active() && Tweaks.hidden(Tweaks.Particle.BLOCK_BREAKING)) {
 			info.cancel();
 		}
 	}

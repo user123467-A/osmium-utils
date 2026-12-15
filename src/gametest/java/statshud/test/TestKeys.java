@@ -26,7 +26,8 @@ final class TestKeys {
 			Map.entry("key.datainspect.overlay", InputConstants.KEY_V),
 			Map.entry("key.datainspect.lock", InputConstants.KEY_Z),
 			Map.entry("key.datainspect.viewer", InputConstants.KEY_X),
-			Map.entry("key.datainspect.settings", InputConstants.KEY_R));
+			Map.entry("key.datainspect.settings", InputConstants.KEY_R),
+			Map.entry("key.imagetext.open", InputConstants.KEY_P));
 
 	private TestKeys() {
 	}

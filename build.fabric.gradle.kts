@@ -47,6 +47,12 @@ if (sc.current.version == sc.properties["test.version"]) {
         java.setSrcDirs(listOf(rootProject.file("src/gametest/java")))
         resources.setSrcDirs(listOf(rootProject.file("src/gametest/resources")))
     }
+    // -PextraMods=<jar>;<jar> runs the tests with other mods installed too (e.g. Osmium PvP Utils, to check they work together).
+    findProperty("extraMods")?.let { mods ->
+        tasks.matching { it.name == "runClientGameTest" }.configureEach {
+            (this as JavaExec).jvmArgs("-Dfabric.addMods=$mods")
+        }
+    }
 }
 
 java {
@@ -73,7 +79,9 @@ tasks {
         outputs.upToDateWhen { false } // the mixin list depends on the Java sources, which aren't inputs here
         val javaDirs = sourceSets.main.get().java.srcDirs
         filesMatching("*.mixins.json") {
-            val mixins = javaDirs.flatMap { it.resolve("statshud/mixin").listFiles()?.toList() ?: emptyList() }
+            // <feature>.mixins.json lists the classes in <feature>/mixin.
+            val pkg = name.removeSuffix(".mixins.json")
+            val mixins = javaDirs.flatMap { it.resolve("$pkg/mixin").listFiles()?.toList() ?: emptyList() }
                 .filter { f -> f.name.endsWith(".java") && Regex("(?s)/\\*.*?\\*/").replace(f.readText(), "").lines().any { it.startsWith("@Mixin(") } }
                 .map { "\"${it.nameWithoutExtension}\"" }.sorted()
             expand("java" to "JAVA_${requiredJava.majorVersion}", "mixins" to mixins.joinToString(", ", "[", "]"))

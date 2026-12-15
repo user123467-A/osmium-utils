@@ -35,6 +35,8 @@ public class TweaksTest implements FabricClientGameTest {
 			world.getServer().runCommand("tp @p 0.5 -60 0.5 0 10");
 			context.waitTicks(20);
 
+			sharing(context);
+			context.runOnClient(mc -> Tweaks.claim()); // as if the Tweaks window was opened
 			swing(context, world);
 			particles(context, world);
 			crosshair(context);
@@ -53,7 +55,8 @@ public class TweaksTest implements FabricClientGameTest {
 		int slow = swingTicks(context, 50);
 		int fast = swingTicks(context, 200);
 		System.out.println("[TweaksTest] swing lasts (ticks): 100% " + normal + ", 50% " + slow + ", 200% " + fast);
-		if (slow < normal * 2 - 2 || fast >= normal || normal < 3) {
+		// Upper limits too: with Osmium PvP Utils installed the speed must still only be applied once.
+		if (slow < normal * 2 - 2 || slow > normal * 2 + 2 || fast >= normal || fast < normal / 2 - 1 || normal < 3) {
 			throw new AssertionError("FAILED: swing length should follow the speed (100%: " + normal + ", 50%: " + slow
 					+ ", 200%: " + fast + ")");
 		}
@@ -202,6 +205,39 @@ public class TweaksTest implements FabricClientGameTest {
 		} catch (IOException e) {
 			throw new AssertionError("FAILED: could not read " + screenshot, e);
 		}
+	}
+
+	// ---------------------------------------------------------------- sharing with Osmium PvP Utils
+
+	/**
+	 * Osmium PvP Utils has the same tweaks and config file. Only the mod whose Tweaks window was opened last applies
+	 * them, and it reads the file again when it takes over, so nothing happens twice and no change is lost.
+	 */
+	private static void sharing(ClientGameTestContext context) {
+		String problem = context.computeOnClient(mc -> {
+			Tweaks.claim();
+			Tweaks.get().swingSpeed = 150;
+			Tweaks.get().totemSize = 0.5f;
+			Tweaks.save();
+			if (!Tweaks.active() || Tweaks.view().swingSpeed != 150) {
+				return "this mod should apply the tweaks after claiming them";
+			}
+			System.getProperties().put("osmium.tweaks.owner", "osmiumpvp"); // the PvP mod's window was opened
+			if (Tweaks.active() || Tweaks.view().swingSpeed != 100 || Tweaks.view().totemSize != 1f) {
+				return "the tweaks should be left alone while the other mod applies them";
+			}
+			Tweaks.get().swingSpeed = 70; // out of date: the file says 150
+			Tweaks.claim();
+			if (!Tweaks.active() || Tweaks.view().swingSpeed != 150) {
+				return "taking over should read the file again (swing " + Tweaks.view().swingSpeed + ")";
+			}
+			Tweaks.resetAll();
+			return null;
+		});
+		if (problem != null) {
+			throw new AssertionError("FAILED: " + problem);
+		}
+		System.out.println("[TweaksTest] PASS: only one of Osmium Utils / Osmium PvP Utils applies the tweaks");
 	}
 
 	// ---------------------------------------------------------------- saving

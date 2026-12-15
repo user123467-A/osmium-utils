@@ -7,12 +7,14 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"statshud.test.CommandGenTest",
+			"statshud.test.MergeTest",
 			"statshud.test.LockTest",
 			"statshud.test.TweaksTest",
 			"statshud.test.PackMixerTest",
 			"statshud.test.DamagePreviewTest",
 			"statshud.test.TabInfoTest",
 			"statshud.test.DataInspectTest",
+			"statshud.test.ImageTextTest",
 			"statshud.test.MenuTest",
 			"statshud.test.HudScreenshotTest"
 		],

@@ -41,6 +41,8 @@ There's also a viewer for the entity you look at.
 ![Data inspector tooltip](docs/data-inspect.png)
 ![Entity data viewer](docs/data-inspect-viewer.png)
 
+**Image Text** (`/imagetext`). Turns a picture into colored text in an item's tooltip or a book. `/bookeditor` writes books with colors and styles.
+
 **Command generator** (`/cmdgen`). Build `/give`, `/summon`, `/effect` and `/attribute` commands with styled names and lore.
 
 ![Command generator](docs/cmdgen.png)

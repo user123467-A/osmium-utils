@@ -329,6 +329,7 @@ public class TweaksScreen extends Screen {
 
 	@Override
 	protected void init() {
+		Tweaks.claim();
 		controls.clear();
 		grid = null;
 		tabButtons.clear();

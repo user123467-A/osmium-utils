@@ -3,7 +3,7 @@
 	"id": "${id}",
 	"version": "${version}",
 	"name": "${name}",
-	"description": "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview, tab info and an item/entity data inspector. Type /osmium for the main menu. Client-side only.",
+	"description": "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview, tab info, an item/entity data inspector, and pictures as item tooltips or book pages with a book editor. Type /osmium for the main menu. Client-side only.",
 	"authors": [
 		"Not_osmium"
 	],
@@ -23,16 +23,19 @@
 			"statshud.StatsHudMenu",
 			"damagepreview.DamagePreviewMenu",
 			"tabinfo.TabInfoMenu",
-			"datainspect.DataInspectMenu"
+			"datainspect.DataInspectMenu",
+			"imagetext.ImageTextMenu"
 		],
 		"myutils_commands": [
 			"statshud.StatsHudMenu\$Commands",
 			"damagepreview.DamagePreviewMenu\$Commands",
-			"datainspect.DataInspectMenu\$Commands"
+			"datainspect.DataInspectMenu\$Commands",
+			"imagetext.ImageTextMenu\$Commands"
 		]
 	},
 	"mixins": [
-		"statshud.mixins.json"
+		"statshud.mixins.json",
+		"imagetext.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.16.10",

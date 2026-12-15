@@ -15,6 +15,9 @@ displayURL = "https://github.com/user123467-A/osmium-utils"
 [[mixins]]
 config = "statshud.mixins.json"
 
+[[mixins]]
+config = "imagetext.mixins.json"
+
 [[dependencies.${id}]]
 modId = "minecraft"
 type = "required"

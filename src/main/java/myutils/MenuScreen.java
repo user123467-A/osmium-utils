@@ -52,6 +52,9 @@ public class MenuScreen extends Screen {
 	private final List<Map.Entry<Button, Entry>> buttons = new ArrayList<>();
 
 	private Button commandsButton;
+	/** How far the buttons are scrolled up, when even the narrowest layout is taller than the screen. */
+	private int scroll;
+	private int maxScroll;
 
 	public MenuScreen() {
 		super(Component.literal("Osmium Utils"));
@@ -83,9 +86,32 @@ public class MenuScreen extends Screen {
 		}
 
 		// Masonry: each section goes into the currently shortest column.
-		int columns = Math.max(1, Math.min(sections.size(), (this.width - 20 + COLUMN_GAP) / (BUTTON_W + COLUMN_GAP)));
+		// With many features installed (e.g. Osmium PvP Utils too), narrower buttons make more columns;
+		// if even the narrowest are too tall for the screen, the wheel scrolls them.
+		int bottom = this.height - 28; // keep clear of the Commands button
+		int width = BUTTON_W;
+		int height = 0;
+		for (int w : new int[] { BUTTON_W, 112, 100 }) {
+			width = w;
+			height = place(sections, w, 0, bottom, false);
+			if (height <= bottom - TOP) {
+				break;
+			}
+		}
+		maxScroll = Math.max(0, height - (bottom - TOP));
+		scroll = Math.max(0, Math.min(scroll, maxScroll));
+		place(sections, width, scroll, bottom, true);
+
+		commandsButton = Button.builder(Component.literal("Commands"), b -> this.minecraft.gui.setScreen(new CommandsScreen(this)))
+				.bounds(6, this.height - 24, 70, 18).build();
+		addRenderableWidget(commandsButton);
+	}
+
+	/** Lays the sections out in balanced columns; returns the tallest column. Buttons outside TOP..bottom are hidden. */
+	private int place(Map<String, List<Entry>> sections, int buttonW, int offset, int bottom, boolean add) {
+		int columns = Math.max(1, Math.min(sections.size(), (this.width - 20 + COLUMN_GAP) / (buttonW + COLUMN_GAP)));
 		int[] heights = new int[columns];
-		int left = (this.width - (columns * BUTTON_W + (columns - 1) * COLUMN_GAP)) / 2;
+		int left = (this.width - (columns * buttonW + (columns - 1) * COLUMN_GAP)) / 2;
 		for (var section : sections.entrySet()) {
 			int col = 0;
 			for (int i = 1; i < columns; i++) {
@@ -93,25 +119,48 @@ public class MenuScreen extends Screen {
 					col = i;
 				}
 			}
-			int x = left + col * (BUTTON_W + COLUMN_GAP);
-			int y = TOP + heights[col];
-			headings.add(new Heading(section.getKey(), x, y));
+			int x = left + col * (buttonW + COLUMN_GAP);
+			int y = TOP + heights[col] - offset;
+			if (add && y >= TOP && y + HEADER <= bottom) {
+				headings.add(new Heading(section.getKey(), x, y));
+			}
 			y += HEADER;
 			for (Entry e : section.getValue()) {
-				Button b = Button.builder(Component.literal(e.text()), btn -> {
-					e.action().run();
-					btn.setMessage(Component.literal(e.text()));
-				}).bounds(x, y, BUTTON_W, BUTTON_H).build();
-				addRenderableWidget(b);
-				buttons.add(Map.entry(b, e));
+				if (add) {
+					Button b = Button.builder(Component.literal(e.text()), btn -> {
+						e.action().run();
+						btn.setMessage(Component.literal(e.text()));
+					}).bounds(x, y, buttonW, BUTTON_H).build();
+					//? if >=26.4 {
+					/*b.setVisible(y >= TOP && y + BUTTON_H <= bottom);
+					*///?} else {
+					b.visible = y >= TOP && y + BUTTON_H <= bottom;
+					//?}
+					addRenderableWidget(b);
+					buttons.add(Map.entry(b, e));
+				}
 				y += BUTTON_H + GAP;
 			}
-			heights[col] = y - TOP + 6;
+			heights[col] = y + offset - TOP + 6;
 		}
+		int tallest = 0;
+		for (int h : heights) {
+			tallest = Math.max(tallest, h);
+		}
+		return tallest;
+	}
 
-		commandsButton = Button.builder(Component.literal("Commands"), b -> this.minecraft.gui.setScreen(new CommandsScreen(this)))
-				.bounds(6, this.height - 24, 70, 18).build();
-		addRenderableWidget(commandsButton);
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (maxScroll > 0) {
+			int was = scroll;
+			scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.round(scrollY * 20)));
+			if (scroll != was) {
+				rebuildWidgets();
+			}
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
 	/** The bottom-left button that lists every command. */
@@ -143,6 +192,9 @@ public class MenuScreen extends Screen {
 		g.centeredText(this.font, "Osmium Utils", this.width / 2, 8, GOLD);
 		for (Heading h : headings) {
 			g.text(this.font, h.text(), h.x() + 2, h.y() + 2, GRAY, true);
+		}
+		if (scroll < maxScroll) {
+			g.centeredText(this.font, "Scroll for more", this.width / 2, this.height - 22, GRAY);
 		}
 		if (buttons.isEmpty()) {
 			g.centeredText(this.font, "No features installed", this.width / 2, this.height / 2, GRAY);

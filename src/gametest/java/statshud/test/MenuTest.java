@@ -44,7 +44,7 @@ public class MenuTest implements FabricClientGameTest {
 			System.out.println("[MenuTest] buttons: " + labels);
 			List<String> want = List.of("Stats HUD|OFF", "Stats HUD|Settings", "Packs & Tweaks|Open", "Command Generator|Open",
 					"Damage Preview|ON", "Damage Preview|Settings", "Tab Info|ON", "Tab Info|Settings",
-					"Data Inspector|ON", "Data Inspector|Settings");
+					"Data Inspector|ON", "Data Inspector|Settings", "Image Text|Open");
 			if (!labels.equals(want)) {
 				throw new AssertionError("FAILED: menu buttons are " + labels + ", wanted " + want);
 			}
@@ -72,6 +72,12 @@ public class MenuTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			click(context, "Command Generator", "Open");
 			check(context, CommandGenScreen.class);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitTicks(5);
+			context.getInput().pressKey(InputConstants.KEY_M);
+			context.waitTicks(5);
+			click(context, "Image Text", "Open");
+			check(context, imagetext.ImageTextScreen.class);
 			System.out.println("[MenuTest] PASS: Settings / Open buttons open the feature screens");
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(5);
@@ -103,7 +109,7 @@ public class MenuTest implements FabricClientGameTest {
 				.filter(r -> r.command() != null).map(myutils.CommandsScreen.Row::command).toList());
 		System.out.println("[MenuTest] commands: " + commands);
 		for (String want : List.of("/osmium", "/packmixer", "/tweaks", "/cmdgen",
-				"/damagepreview", "/datainspect", "/copyitemdata", "/mutest ran", "/mutest copy <x>")) {
+				"/damagepreview", "/datainspect", "/copyitemdata", "/imagetext", "/bookeditor", "/mutest ran", "/mutest copy <x>")) {
 			if (!commands.contains(want)) {
 				throw new AssertionError("FAILED: commands list has no " + want + ": " + commands);
 			}
@@ -204,7 +210,7 @@ public class MenuTest implements FabricClientGameTest {
 			int count = 0;
 			for (var key : mc.options.keyMappings) {
 				String n = key.getName();
-				if (!(n.startsWith("key.statshud.") || n.startsWith("key.damagepreview.") || n.startsWith("key.tabinfo.") || n.startsWith("key.datainspect.")
+				if (!(n.startsWith("key.statshud.") || n.startsWith("key.damagepreview.") || n.startsWith("key.tabinfo.") || n.startsWith("key.datainspect.") || n.startsWith("key.imagetext.")
 						|| n.startsWith("key.myutils."))) {
 					continue;
 				}

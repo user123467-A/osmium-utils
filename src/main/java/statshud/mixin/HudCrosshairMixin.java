@@ -43,7 +43,7 @@ public class HudCrosshairMixin {
 	*///?}
 			int y, int w, int h) {
 		Tweaks.Crosshair shape = Tweaks.crosshair();
-		if (shape == Tweaks.Crosshair.VANILLA) {
+		if (shape == Tweaks.Crosshair.VANILLA || !Tweaks.active()) {
 			return true;
 		}
 		if (shape != Tweaks.Crosshair.HIDDEN) {
