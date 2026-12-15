@@ -14,6 +14,7 @@ import com.google.gson.GsonBuilder;
 public final class Settings {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path FILE = Platform.configDir().resolve("damagepreview.json");
+	private static final Path OTHER = Platform.configDir().resolve("osmiumpvp.damagepreview.json");
 
 	/** How far off your crosshair someone can be and still get the preview. */
 	public enum Aim {
@@ -63,6 +64,14 @@ public final class Settings {
 	public boolean showHp = true;
 	public boolean showShield = true;
 
+	/** Text colors (ARGB). */
+	public int hpColor = 0xFFAAAAAA;
+	public int shieldColor = 0xFFFF5555;
+	public int nowColor = 0xFF55FFFF;
+	public int critReadyColor = 0xFF55FF55;
+	public int critColor = 0xFFFFAA00;
+	public int hitColor = 0xFFFFFFFF;
+
 	public Aim aim = Aim.NORMAL;
 	public Targets targets = Targets.ALL;
 	public Size size = Size.NORMAL;
@@ -81,8 +90,20 @@ public final class Settings {
 
 	private static Settings load() {
 		if (Files.exists(FILE)) {
+			return read(FILE);
+		}
+		// First start: take over the settings made in Osmium PvP Utils' Damage Preview, if there are any. From then
+		// on this file exists, so its switch for the crosshair text (saved in the same place) doesn't turn this off.
+		Settings s = read(OTHER);
+		s.enabled = true;
+		s.save();
+		return s;
+	}
+
+	private static Settings read(Path file) {
+		if (Files.exists(file)) {
 			try {
-				Settings s = GSON.fromJson(Files.readString(FILE), Settings.class);
+				Settings s = GSON.fromJson(Files.readString(file), Settings.class);
 				if (s != null) {
 					if (s.aim == null) {
 						s.aim = Aim.NORMAL;
@@ -96,7 +117,7 @@ public final class Settings {
 					return s;
 				}
 			} catch (IOException | RuntimeException e) {
-				System.err.println("[damagepreview] could not read " + FILE + ": " + e);
+				System.err.println("[damagepreview] could not read " + file + ": " + e);
 			}
 		}
 		return new Settings();

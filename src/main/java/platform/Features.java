@@ -13,6 +13,7 @@ final class Features {
 		new tabinfo.TabInfo().onInitializeClient();
 		new datainspect.DataInspect().onInitializeClient();
 		new imagetext.ImageText().onInitializeClient();
+		new fpsping.FpsPing().onInitializeClient();
 		// Development-only smoke test (see SmokeTest, which isn't in release jars).
 		if (System.getProperty("osmiumutils.smoketest") != null) {
 			try {

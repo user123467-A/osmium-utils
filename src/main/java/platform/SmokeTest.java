@@ -56,6 +56,10 @@ public final class SmokeTest {
 		step("damage-preview-settings", () -> menu("Damage Preview|Settings"));
 		step("tab-info-settings", () -> menu("Tab Info|Settings"));
 		step("stats-hud-settings", () -> menu("Stats HUD|Settings"));
+		step("fps-ping-settings", () -> {
+			fpsping.FpsPing.setEnabled(true);
+			menu("FPS & Ping|Settings");
+		});
 		step("data-inspect-settings", () -> menu("Data Inspector|Settings"));
 		step("data-inspect-viewer", () -> {
 			// Item and entity data must encode on every version; the overlay then shows the locked husk.

@@ -153,6 +153,33 @@ public class DamagePreviewTest implements FabricClientGameTest {
 				throw new AssertionError("FAILED: line toggles gave " + hitLines + " / " + allLines);
 			}
 			System.out.println("[DamagePreviewTest] PASS: line toggles hide exactly what is switched off");
+			// Colors from the settings.
+			Settings colored = new Settings();
+			colored.hitColor = 0xFFFF55FF;
+			colored.critColor = 0xFF5555FF;
+			var colors = DamagePreview.lines(sample, colored).stream().filter(l -> l.text().startsWith("Hit") || l.text().startsWith("Crit"))
+					.map(DamagePreview.Line::color).toList();
+			if (!colors.equals(java.util.List.of(0xFF5555FF, 0xFFFF55FF))) {
+				throw new AssertionError("FAILED: line colors " + colors);
+			}
+			context.runOnClient(mc -> mc.gui.setScreen(new damagepreview.ColorsScreen(null)));
+			context.waitTicks(3);
+			// Click the purple swatch of the Hit row with the mouse.
+			int[] sw = context.computeOnClient(mc -> {
+				int[] at = ((damagepreview.ColorsScreen) mc.gui.screen()).swatch(0, 14);
+				return new int[] {at[0] + 5, at[1] + 5, mc.getWindow().getGuiScale()};
+			});
+			context.getInput().setCursorPos(sw[0] * sw[2], sw[1] * sw[2]);
+			context.waitTicks(1);
+			context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+			context.waitTicks(3);
+			context.takeScreenshot("damage-preview-colors");
+			int picked = context.computeOnClient(mc -> Settings.get().hitColor);
+			if (picked != 0xFFFF55FF) {
+				throw new AssertionError("FAILED: clicking the swatch set the hit color to " + Integer.toHexString(picked));
+			}
+			context.runOnClient(mc -> mc.gui.setScreen(null));
+			System.out.println("[DamagePreviewTest] PASS: text colors come from the settings and the swatches set them");
 
 			// Settings screen.
 			context.runOnClient(mc -> mc.gui.setScreen(new SettingsScreen(null)));

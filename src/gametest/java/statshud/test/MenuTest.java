@@ -44,7 +44,8 @@ public class MenuTest implements FabricClientGameTest {
 			System.out.println("[MenuTest] buttons: " + labels);
 			List<String> want = List.of("Stats HUD|OFF", "Stats HUD|Settings", "Packs & Tweaks|Open", "Command Generator|Open",
 					"Damage Preview|ON", "Damage Preview|Settings", "Tab Info|ON", "Tab Info|Settings",
-					"Data Inspector|ON", "Data Inspector|Settings", "Image Text|Open");
+					"Data Inspector|ON", "Data Inspector|Settings", "Image Text|Open",
+					"FPS & Ping|OFF", "FPS & Ping|Settings");
 			if (!labels.equals(want)) {
 				throw new AssertionError("FAILED: menu buttons are " + labels + ", wanted " + want);
 			}
@@ -64,6 +65,8 @@ public class MenuTest implements FabricClientGameTest {
 
 			expectSettings(context, "Stats HUD", OptionsScreen.class);
 			expectSettings(context, "Damage Preview", SettingsScreen.class);
+			expectSettings(context, "FPS & Ping", fpsping.OptionsScreen.class);
+			checkFpsPing(context, world);
 			click(context, "Tab Info", "Settings");
 			check(context, TabInfoScreen.class);
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -84,6 +87,34 @@ public class MenuTest implements FabricClientGameTest {
 			checkCommands(context);
 			checkControls(context);
 		}
+	}
+
+	/** The switch turns the display on, it shows the game's FPS and the server's ping, and each can be left out. */
+	private static void checkFpsPing(ClientGameTestContext context, TestSingleplayerContext world) {
+		click(context, "FPS & Ping", "OFF");
+		int server = world.getServer().computeOnServer(s -> s.getPlayerList().getPlayers().get(0).connection.latency());
+		List<String> texts = context.computeOnClient(mc -> fpsping.FpsPing.texts(mc));
+		System.out.println("[MenuTest] FPS & Ping: " + texts + " (server ping " + server + ")");
+		if (!context.computeOnClient(mc -> fpsping.FpsPing.enabled()) || texts.size() != 2 || !texts.get(0).matches("\\d+ FPS")
+				|| !texts.get(1).matches("\\d+ ms")) {
+			throw new AssertionError("FAILED: FPS & Ping shows " + texts);
+		}
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(5);
+		context.takeScreenshot("fps-ping");
+		context.runOnClient(mc -> fpsping.Settings.get().fps = false);
+		if (context.computeOnClient(mc -> fpsping.FpsPing.texts(mc)).size() != 1) {
+			throw new AssertionError("FAILED: FPS still shown when off");
+		}
+		context.runOnClient(mc -> fpsping.Settings.get().fps = true);
+		context.getInput().pressKey(InputConstants.KEY_COMMA);
+		context.waitTicks(3);
+		if (context.computeOnClient(mc -> fpsping.FpsPing.enabled())) {
+			throw new AssertionError("FAILED: its key did not turn FPS & Ping off");
+		}
+		System.out.println("[MenuTest] PASS: FPS & Ping");
+		context.getInput().pressKey(InputConstants.KEY_M);
+		context.waitTicks(5);
 	}
 
 	/** The bottom-left Commands button lists every command; Esc comes back to the menu. */
@@ -210,7 +241,7 @@ public class MenuTest implements FabricClientGameTest {
 			int count = 0;
 			for (var key : mc.options.keyMappings) {
 				String n = key.getName();
-				if (!(n.startsWith("key.statshud.") || n.startsWith("key.damagepreview.") || n.startsWith("key.tabinfo.") || n.startsWith("key.datainspect.") || n.startsWith("key.imagetext.")
+				if (!(n.startsWith("key.statshud.") || n.startsWith("key.damagepreview.") || n.startsWith("key.tabinfo.") || n.startsWith("key.datainspect.") || n.startsWith("key.imagetext.") || n.startsWith("key.fpsping.")
 						|| n.startsWith("key.myutils."))) {
 					continue;
 				}
@@ -273,6 +304,14 @@ public class MenuTest implements FabricClientGameTest {
 	}
 
 	private static void click(ClientGameTestContext context, String section, String label) {
+		// The menu scrolls when it doesn't fit: bring the button into view first.
+		for (int i = 0; i < 40 && !context.computeOnClient(mc -> {
+			Button b = ((MenuScreen) mc.gui.screen()).button(section, label);
+			return b == null || b.visible;
+		}); i++) {
+			context.getInput().scroll(i < 10 ? 2 : -1);
+			context.waitTicks(1);
+		}
 		int[] at = context.computeOnClient(mc -> {
 			Button b = ((MenuScreen) mc.gui.screen()).button(section, label);
 			if (b == null) {

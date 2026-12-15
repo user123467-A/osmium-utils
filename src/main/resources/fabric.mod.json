@@ -3,7 +3,7 @@
 	"id": "${id}",
 	"version": "${version}",
 	"name": "${name}",
-	"description": "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview, tab info, an item/entity data inspector, and pictures as item tooltips or book pages with a book editor. Type /osmium for the main menu. Client-side only.",
+	"description": "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview, tab info, an item/entity data inspector, and pictures as item tooltips or book pages with a book editor, and an FPS and ping display. Type /osmium for the main menu. Client-side only.",
 	"authors": [
 		"Not_osmium"
 	],
@@ -24,7 +24,8 @@
 			"damagepreview.DamagePreviewMenu",
 			"tabinfo.TabInfoMenu",
 			"datainspect.DataInspectMenu",
-			"imagetext.ImageTextMenu"
+			"imagetext.ImageTextMenu",
+			"fpsping.FpsPingMenu"
 		],
 		"myutils_commands": [
 			"statshud.StatsHudMenu\$Commands",

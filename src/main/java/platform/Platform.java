@@ -303,7 +303,7 @@ public final class Platform {
 	/** NeoForge stand-in for the fabric.mod.json menu entrypoints: keep in step with fabric.mod.json. */
 	static final Map<String, List<String>> ENTRYPOINTS = Map.of(
 			"myutils_menu", List.of("statshud.StatsHudMenu", "damagepreview.DamagePreviewMenu", "tabinfo.TabInfoMenu", "datainspect.DataInspectMenu",
-					"imagetext.ImageTextMenu"),
+					"imagetext.ImageTextMenu", "fpsping.FpsPingMenu"),
 			"myutils_commands", List.of("statshud.StatsHudMenu$Commands", "damagepreview.DamagePreviewMenu$Commands",
 					"datainspect.DataInspectMenu$Commands", "imagetext.ImageTextMenu$Commands"));
 

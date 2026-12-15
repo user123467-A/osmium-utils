@@ -43,6 +43,8 @@ There's also a viewer for the entity you look at.
 
 **Image Text** (`/imagetext`). Turns a picture into colored text in an item's tooltip or a book. `/bookeditor` writes books with colors and styles.
 
+**FPS & Ping**. Your frame rate and ping in a box you can move. Off by default.
+
 **Command generator** (`/cmdgen`). Build `/give`, `/summon`, `/effect` and `/attribute` commands with styled names and lore.
 
 ![Command generator](docs/cmdgen.png)

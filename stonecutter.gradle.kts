@@ -97,6 +97,7 @@ stonecutter parameters {
         swap(pre1211, "mc.debugEntries.isOverlayVisible()", "mc.getDebugOverlay().showDebugScreen()")
         // Keys had no sort order inside their category.
         swapRegex(pre1211, ", category, \\d\\)\\);", ", category));")
+        swapRegex(pre1211, ", KeyCategory\\.get\\(\\), \\d\\)\\);", ", KeyCategory.get()));")
 
         // Before 1.21.9: no input event objects (platform.MouseButtonEvent / KeyEvent stand in), and
         // key categories were plain translation keys.
@@ -127,7 +128,14 @@ stonecutter parameters {
 
         // Before 1.21.6.
         val pre1216 = current.parsed < "1.21.6"
+        swap(pre1216, "g.setTooltipForNextFrame(", "g.renderTooltip(")
         swap(pre1216, "SharedConstants.getCurrentVersion().packVersion(", "SharedConstants.getCurrentVersion().getPackVersion(")
+
+        // The GUI pose was a 3D PoseStack (code that already passes three values is left alone).
+        swapRegex(pre1216, "\\bg\\.pose\\(\\)\\.pushMatrix\\(\\)", "g.pose().pushPose()")
+        swapRegex(pre1216, "\\bg\\.pose\\(\\)\\.popMatrix\\(\\)", "g.pose().popPose()")
+        swapRegex(pre1216, "\\bg\\.pose\\(\\)\\.translate\\(([^;]*)(?<!, 0)\\);", "g.pose().translate(\$1, 0);")
+        swapRegex(pre1216, "\\bg\\.pose\\(\\)\\.scale\\(([^;]*)(?<!, 1)\\);", "g.pose().scale(\$1, 1);")
 
         // Before 1.21.5.
         val pre1215 = current.parsed < "1.21.5"

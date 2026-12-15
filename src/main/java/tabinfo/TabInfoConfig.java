@@ -24,6 +24,8 @@ import com.google.gson.GsonBuilder;
 public final class TabInfoConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path FILE = Platform.configDir().resolve("tabinfo.json");
+	/** Osmium PvP Utils saves its picks here: they are used until this mod has its own file. */
+	private static final Path OTHER = Platform.configDir().resolve("osmiumpvp.tabinfo.json");
 
 	/** Keys turned on. */
 	private static Set<String> shown = new LinkedHashSet<>();
@@ -77,10 +79,11 @@ public final class TabInfoConfig {
 	public static void load() {
 		shown = new LinkedHashSet<>();
 		known = new LinkedHashSet<>();
-		if (!Files.exists(FILE)) {
+		Path file = Files.exists(FILE) ? FILE : OTHER;
+		if (!Files.exists(file)) {
 			return;
 		}
-		try (Reader reader = Files.newBufferedReader(FILE)) {
+		try (Reader reader = Files.newBufferedReader(file)) {
 			Saved read = GSON.fromJson(reader, Saved.class);
 			if (read != null) {
 				if (read.shown != null) {
@@ -91,7 +94,7 @@ public final class TabInfoConfig {
 				}
 			}
 		} catch (IOException | RuntimeException e) {
-			System.err.println("[tabinfo] Could not read " + FILE + ": " + e);
+			System.err.println("[tabinfo] Could not read " + file + ": " + e);
 		}
 	}
 

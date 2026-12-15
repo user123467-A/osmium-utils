@@ -2,6 +2,16 @@
 
 The newest version comes first; the upload uses the notes under the first heading.
 
+## 1.5.1
+
+- Pick any color for the FPS and ping text.
+- Damage Preview text colors can be changed (before, only Osmium PvP Utils had this, and it was gone with both installed).
+- Adding Osmium Utils to Osmium PvP Utils keeps your Damage Preview and Tab Info settings.
+
+## 1.5.0
+
+- New FPS & Ping display, off by default: turn it on in the menu, show either or both, move and resize it.
+
 ## 1.4.0
 
 - New: Image Text. Turns a picture into colored text pixels in an item's tooltip or in a written book. Pick the item, the width and the colors, then Give (creative) or Copy a /give command. /imagetext

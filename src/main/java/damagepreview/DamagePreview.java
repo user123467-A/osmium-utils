@@ -40,13 +40,6 @@ public class DamagePreview {
 	public static final String ID = "damagepreview";
 	private static final double RANGE = 32.0;
 
-	private static final int WHITE = 0xFFFFFFFF;
-	private static final int GOLD = 0xFFFFAA00;
-	private static final int AQUA = 0xFF55FFFF;
-	private static final int GREEN = 0xFF55FF55;
-	private static final int GRAY = 0xFFAAAAAA;
-	private static final int RED = 0xFFFF5555;
-
 	private static LivingEntity target;
 	private static DamageCalc.Result result;
 	/** True while the target is in view; false while it is only lingering. */
@@ -217,23 +210,23 @@ public class DamagePreview {
 	public static List<Line> lines(DamageCalc.Result r, Settings st) {
 		List<Line> lines = new ArrayList<>();
 		if (st.showHp) {
-			lines.add(new Line("HP " + fmt(r.health()), GRAY));
+			lines.add(new Line("HP " + fmt(r.health()), st.hpColor));
 		}
 		if (st.showShield && r.blocked()) {
-			lines.add(new Line("Shield up - hit blocked", RED));
+			lines.add(new Line("Shield up - hit blocked", st.shieldColor));
 		}
 		if (r.charge() < 0.999F) {
 			if (st.showNow) {
-				lines.add(new Line("Now " + fmt(r.now()) + " (" + Math.round(r.charge() * 100) + "% charged)", AQUA));
+				lines.add(new Line("Now " + fmt(r.now()) + " (" + Math.round(r.charge() * 100) + "% charged)", st.nowColor));
 			}
 		} else if (st.showCritReady && r.nowIsCrit()) {
-			lines.add(new Line("Crit ready", GREEN));
+			lines.add(new Line("Crit ready", st.critReadyColor));
 		}
 		if (st.showCrit) {
-			lines.add(new Line("Crit " + fmt(r.crit()) + hits(r, r.crit(), st), GOLD));
+			lines.add(new Line("Crit " + fmt(r.crit()) + hits(r, r.crit(), st), st.critColor));
 		}
 		if (st.showHit) {
-			lines.add(new Line("Hit " + fmt(r.normal()) + hits(r, r.normal(), st), WHITE));
+			lines.add(new Line("Hit " + fmt(r.normal()) + hits(r, r.normal(), st), st.hitColor));
 		}
 		return lines;
 	}

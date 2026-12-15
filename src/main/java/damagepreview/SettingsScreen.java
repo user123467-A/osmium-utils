@@ -63,6 +63,9 @@ public class SettingsScreen extends Screen {
 				"How long it stays up after they leave your view", Settings::nextLinger);
 		cycle(right, y += ROW, st -> "Text size: " + st.size.label, "Size of the text above their head",
 				st -> st.size = Settings.Size.values()[(st.size.ordinal() + 1) % Settings.Size.values().length]);
+		addRenderableWidget(Button.builder(Component.literal("Colors..."), b -> this.minecraft.gui.setScreen(new ColorsScreen(this)))
+				.bounds(right, y += ROW, BUTTON_W, 20)
+				.tooltip(Tooltip.create(Component.literal("The color of each line of text"))).build());
 
 		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
 				.bounds(right, y + ROW + 6, BUTTON_W, 20).build());
@@ -102,7 +105,7 @@ public class SettingsScreen extends Screen {
 
 		// Example of what it will look like, with the current choices.
 		int x = this.width / 2 + BUTTON_W / 2 + 6;
-		int y = TOP + ROW * 5 + 32;
+		int y = TOP + ROW * 6 + 32;
 		g.centeredText(this.font, "Example (player, shield up):", x, y, GRAY);
 		List<DamagePreview.Line> lines = DamagePreview.lines(EXAMPLE, Settings.get());
 		if (lines.isEmpty()) {
