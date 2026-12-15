@@ -2,6 +2,10 @@
 
 The newest version comes first; the upload uses the notes under the first heading.
 
+## 1.6.0
+
+- Particle sizes: make all particles, or just one kind (crits, totem, block breaking...), smaller or bigger. Under Tweaks > Particles.
+
 ## 1.5.1
 
 - Pick any color for the FPS and ping text.

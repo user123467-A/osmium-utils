@@ -52,6 +52,10 @@ public final class SmokeTest {
 		step("command-generator", () -> open(new statshud.CommandGenScreen()));
 		step("pack-mixer", () -> open(statshud.Ui.open(statshud.Ui.Tab.PVP)));
 		step("tweaks", () -> open(statshud.Ui.open(statshud.Ui.Tab.TWEAKS)));
+		step("tweaks-particles", () -> {
+			statshud.TweaksScreen.section = statshud.TweaksScreen.Section.PARTICLES;
+			open(statshud.Ui.open(statshud.Ui.Tab.TWEAKS));
+		});
 		step("texture-editor", () -> open(statshud.Ui.open(statshud.Ui.Tab.CREATE)));
 		step("damage-preview-settings", () -> menu("Damage Preview|Settings"));
 		step("tab-info-settings", () -> menu("Tab Info|Settings"));

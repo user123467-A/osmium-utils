@@ -101,6 +101,10 @@ public final class Tweaks {
 		public boolean hideFire;
 
 		public Map<String, Boolean> particles = new LinkedHashMap<>();
+		/** Size of every particle, 1 = normal. */
+		public float particleSize = 1f;
+		/** Particle name -> its own size on top of that; not listed = 1. */
+		public Map<String, Float> particleSizes = new LinkedHashMap<>();
 		/** 0 hides the big totem on screen, 1 is normal. */
 		public float totemSize = 1f;
 
@@ -220,36 +224,60 @@ public final class Tweaks {
 
 	/** Whether a particle of this kind should be dropped. */
 	public static boolean hides(ParticleOptions options) {
+		Particle kind = kind(options);
+		return kind != null && hidden(kind);
+	}
+
+	/** This kind's own size, 1 = normal. */
+	public static float size(Particle particle) {
+		return get().particleSizes.getOrDefault(particle.name(), 1f);
+	}
+
+	public static void setSize(Particle particle, float size) {
+		if (size == 1f) {
+			get().particleSizes.remove(particle.name());
+		} else {
+			get().particleSizes.put(particle.name(), size);
+		}
+	}
+
+	/** How much bigger a particle is drawn: the size of all particles times its kind's own size (null = no kind). */
+	public static float particleScale(Particle particle) {
+		return get().particleSize * (particle == null ? 1f : size(particle));
+	}
+
+	/** The kind a particle belongs to, or null if it has none. */
+	public static Particle kind(ParticleOptions options) {
 		ParticleType<?> type = options.getType();
 		if (type == ParticleTypes.CRIT) {
-			return hidden(Particle.CRIT);
+			return Particle.CRIT;
 		}
 		if (type == ParticleTypes.ENCHANTED_HIT) {
-			return hidden(Particle.SHARPNESS);
+			return Particle.SHARPNESS;
 		}
 		if (type == ParticleTypes.ITEM) {
-			return hidden(Particle.EATING);
+			return Particle.EATING;
 		}
 		if (type == ParticleTypes.TOTEM_OF_UNDYING) {
-			return hidden(Particle.TOTEM);
+			return Particle.TOTEM;
 		}
 		if (type == ParticleTypes.EXPLOSION || type == ParticleTypes.EXPLOSION_EMITTER) {
-			return hidden(Particle.EXPLOSIONS);
+			return Particle.EXPLOSIONS;
 		}
 		if (type == ParticleTypes.ENTITY_EFFECT) {
-			return hidden(Particle.POTION);
+			return Particle.POTION;
 		}
 		if (type == ParticleTypes.SWEEP_ATTACK) {
-			return hidden(Particle.SWEEP);
+			return Particle.SWEEP;
 		}
 		if (type == ParticleTypes.DAMAGE_INDICATOR) {
-			return hidden(Particle.DAMAGE);
+			return Particle.DAMAGE;
 		}
 		if (type == ParticleTypes.GUST || type == ParticleTypes.SMALL_GUST || type == ParticleTypes.GUST_EMITTER_LARGE
 				|| type == ParticleTypes.GUST_EMITTER_SMALL || type == ParticleTypes.DUST_PILLAR) {
-			return hidden(Particle.MACE_WIND);
+			return Particle.MACE_WIND;
 		}
-		return false;
+		return null;
 	}
 
 	// ------------------------------------------------------------------ crosshair
@@ -363,6 +391,9 @@ public final class Tweaks {
 				}
 				if (read.particles == null) {
 					read.particles = new LinkedHashMap<>();
+				}
+				if (read.particleSizes == null) {
+					read.particleSizes = new LinkedHashMap<>();
 				}
 				if (read.customCrosshair == null) {
 					read.customCrosshair = "";

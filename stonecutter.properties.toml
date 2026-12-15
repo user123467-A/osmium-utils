@@ -1,6 +1,6 @@
 mod.id = "osmiumutils"
 mod.name = "Osmium Utils"
-mod.version = "1.5.1"
+mod.version = "1.6.0"
 
 deps.fabric_loader = "0.20.1"
 loomx.loom_version = "1.19-SNAPSHOT"

@@ -6,9 +6,16 @@ import java.nio.file.Path;
 
 import javax.imageio.ImageIO;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.TerrainParticle;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +46,7 @@ public class TweaksTest implements FabricClientGameTest {
 			context.runOnClient(mc -> Tweaks.claim()); // as if the Tweaks window was opened
 			swing(context, world);
 			particles(context, world);
+			particleSizes(context, world);
 			crosshair(context);
 			saving(context);
 			looks(context, world);
@@ -149,6 +157,96 @@ public class TweaksTest implements FabricClientGameTest {
 	private static int particleCount(ClientGameTestContext context) {
 		// "P: 300" style text; the first number is the live particle count.
 		return context.computeOnClient(mc -> Integer.parseInt(mc.particleEngine.countParticles().replaceAll("^\\D*(\\d+).*$", "$1")));
+	}
+
+	// ---------------------------------------------------------------- particle sizes
+
+	/** Sizes are measured as they are handed to the renderer, on particles that already exist. */
+	private static void particleSizes(ClientGameTestContext context, TestSingleplayerContext world) {
+		String problem = context.computeOnClient(mc -> {
+			Particle crit = mc.particleEngine.createParticle(ParticleTypes.CRIT, 0, -59, 3, 0, 0, 0);
+			Particle flame = mc.particleEngine.createParticle(ParticleTypes.FLAME, 0, -59, 3, 0, 0, 0);
+			Particle block = new TerrainParticle(mc.level, 0, -59, 3, 0, 0, 0, Blocks.STONE.defaultBlockState());
+			float c = drawnSize(mc, crit);
+			float f = drawnSize(mc, flame);
+			float b = drawnSize(mc, block);
+			Tweaks.get().particleSize = 2f;
+			if (!near(drawnSize(mc, crit), c * 2) || !near(drawnSize(mc, flame), f * 2) || !near(drawnSize(mc, block), b * 2)) {
+				return "size of all at 200% should double every particle";
+			}
+			Tweaks.setSize(Tweaks.Particle.CRIT, 0.5f);
+			Tweaks.setSize(Tweaks.Particle.BLOCK_BREAKING, 3f);
+			if (!near(drawnSize(mc, crit), c) || !near(drawnSize(mc, flame), f * 2) || !near(drawnSize(mc, block), b * 6)) {
+				return "a kind's own size should count on top of the size of all, for that kind only";
+			}
+			Tweaks.save();
+			Tweaks.get().particleSize = 1f;
+			Tweaks.get().particleSizes.clear();
+			Tweaks.load();
+			if (Tweaks.get().particleSize != 2f || Tweaks.size(Tweaks.Particle.CRIT) != 0.5f) {
+				return "particle sizes were not read back from the file";
+			}
+			Tweaks.resetAll();
+			return near(drawnSize(mc, crit), c) && near(drawnSize(mc, block), b) ? null : "reset should bring back normal sizes";
+		});
+		if (problem != null) {
+			throw new AssertionError("FAILED: " + problem);
+		}
+		System.out.println("[TweaksTest] PASS: particle sizes, for all and per kind, saved and reset");
+
+		burst(context, world, "crit");
+		context.takeScreenshot("tweaks-particles-normal");
+		context.runOnClient(mc -> Tweaks.setSize(Tweaks.Particle.CRIT, 3f));
+		context.waitTicks(1);
+		context.takeScreenshot("tweaks-particles-big");
+		context.runOnClient(mc -> Tweaks.resetAll());
+
+		// Drag the sliders with the mouse: all to the right end, crit (first row) to the left end.
+		context.runOnClient(mc -> TweaksScreen.section = TweaksScreen.Section.PARTICLES);
+		context.setScreen(TweaksScreen::new);
+		context.waitTicks(3);
+		int right = context.computeOnClient(mc -> Math.min(96 + 250, mc.getWindow().getGuiScaledWidth() - 120)) - 8;
+		int sizeW = right - 104 < 220 ? 66 : 84;
+		drag(context, 150, 65, right + 20);
+		drag(context, right - sizeW + 20, 80, 60);
+		float all = context.computeOnClient(mc -> Tweaks.get().particleSize);
+		float crit = context.computeOnClient(mc -> Tweaks.size(Tweaks.Particle.CRIT));
+		boolean hidden = context.computeOnClient(mc -> Tweaks.anyParticleHidden());
+		context.takeScreenshot("tweaks-particles-dragged");
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> Tweaks.resetAll());
+		if (!near(all, 3f) || !near(crit, 0.1f) || hidden) {
+			throw new AssertionError("FAILED: dragging the size sliders (all " + all + ", crit " + crit + ", hidden " + hidden + ")");
+		}
+		System.out.println("[TweaksTest] PASS: size sliders can be dragged");
+	}
+
+	private static void drag(ClientGameTestContext context, int fromX, int y, int toX) {
+		double scale = context.computeOnClient(mc -> (double) mc.getWindow().getGuiScale());
+		context.getInput().setCursorPos(fromX * scale, y * scale);
+		context.waitTick();
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTick();
+		context.getInput().setCursorPos(toX * scale, y * scale);
+		context.waitTick();
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTick();
+	}
+
+	private static float drawnSize(Minecraft mc, Particle particle) {
+		float[] size = {-1};
+		((SingleQuadParticle) particle).extract(new QuadParticleRenderState() {
+			@Override
+			public void add(SingleQuadParticle.Layer layer, float x, float y, float z, float xRot, float yRot, float zRot,
+					float wRot, float scale, float u0, float u1, float v0, float v1, int color, int light) {
+				size[0] = scale;
+			}
+		}, mc.gameRenderer.mainCamera(), 1f);
+		return size[0];
+	}
+
+	private static boolean near(float a, float b) {
+		return Math.abs(a - b) < 0.0001f;
 	}
 
 	// ---------------------------------------------------------------- crosshair

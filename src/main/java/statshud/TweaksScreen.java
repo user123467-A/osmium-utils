@@ -149,7 +149,7 @@ public class TweaksScreen extends Screen {
 	}
 
 	/** Label and value on top, a draggable bar below. */
-	private static final class Slider extends Control {
+	private static class Slider extends Control {
 		final String label;
 		final double min;
 		final double max;
@@ -189,11 +189,45 @@ public class TweaksScreen extends Screen {
 			drag(mx);
 		}
 
+		int barWidth() {
+			return w;
+		}
+
 		void drag(double mx) {
-			double t = Math.clamp((mx - x) / (w - 1), 0, 1);
+			double t = Math.clamp((mx - x) / (barWidth() - 1), 0, 1);
 			double v = min + t * (max - min);
 			v = Math.round(v / step) * step;
 			set.accept(Math.clamp(v, min, max));
+		}
+	}
+
+	/** One line high: the bar, then its value. */
+	private static final class MiniSlider extends Slider {
+		MiniSlider(int x, int y, int w, double min, double max, double step, DoubleSupplier get, DoubleConsumer set,
+				DoubleFunction<String> format) {
+			super(x, y, w, "", min, max, step, get, set, format);
+		}
+
+		@Override
+		boolean contains(double mx, double my) {
+			return mx >= x && mx < x + w && my >= y && my < y + 12;
+		}
+
+		@Override
+		int barWidth() {
+			return w - 30;
+		}
+
+		@Override
+		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
+			double v = get.getAsDouble();
+			int barY = y + 5;
+			int kx = x + (int) Math.round(Math.clamp((v - min) / (max - min), 0, 1) * (barWidth() - 1));
+			g.fill(x, barY, x + barWidth(), barY + 2, 0xFF404040);
+			g.fill(x, barY, kx, barY + 2, 0xFF2E9B2E);
+			g.fill(kx - 1, barY - 3, kx + 2, barY + 5, hovered || s.dragging == this ? WHITE : 0xFFCCCCCC);
+			String value = format.apply(v);
+			g.text(s.font, value, x + w - s.font.width(value), y + 2, Math.abs(v - 1) < 0.001 ? GRAY : GREEN, true);
 		}
 	}
 
@@ -492,22 +526,24 @@ public class TweaksScreen extends Screen {
 	}
 
 	private void layoutParticles(int x, int y, int w) {
-		controls.add(new Label(x, y, () -> "Turn off particles you don't want to see", GRAY));
-		y += 16;
-		// Two columns when the labels fit, one otherwise.
-		int cols = (w - 6) / 2 >= 130 ? 2 : 1;
-		int colW = cols == 2 ? (w - 6) / 2 : w;
-		Tweaks.Particle[] all = Tweaks.Particle.values();
-		for (int i = 0; i < all.length; i++) {
-			Tweaks.Particle p = all[i];
-			controls.add(new Check(x + (i % cols) * (colW + 6), y + (i / cols) * 13, colW, p.label, () -> Tweaks.hidden(p),
-					() -> Tweaks.setHidden(p, !Tweaks.hidden(p))));
-		}
-		y += (all.length + cols - 1) / cols * 13 + 8;
+		controls.add(new Label(x, y, () -> "Hide particles or change their size", GRAY));
+		y += 12;
 		Tweaks.Settings s = Tweaks.get();
-		controls.add(new Slider(x, y, w, "Totem pop size", 0, 1, 0.05, () -> s.totemSize, v -> s.totemSize = (float) v,
+		controls.add(new Slider(x, y, w, "Size of all particles", 0.1, 3, 0.05, () -> s.particleSize,
+				v -> s.particleSize = (float) v, TweaksScreen::pct));
+		y += 22;
+		// Per kind: hide it, and its own size on top of the size of all.
+		int sizeW = w < 220 ? 66 : 84;
+		for (Tweaks.Particle p : Tweaks.Particle.values()) {
+			controls.add(new Check(x, y, w - sizeW - 4, p.label, () -> Tweaks.hidden(p),
+					() -> Tweaks.setHidden(p, !Tweaks.hidden(p))));
+			controls.add(new MiniSlider(x + w - sizeW, y, sizeW, 0.1, 3, 0.1, () -> Tweaks.size(p),
+					v -> Tweaks.setSize(p, (float) v), TweaksScreen::pct));
+			y += 13;
+		}
+		y += 3;
+		controls.add(new Slider(x, y, w, "Totem pop on screen", 0, 1, 0.05, () -> s.totemSize, v -> s.totemSize = (float) v,
 				v -> v == 0 ? "hidden" : pct(v)));
-		controls.add(new Label(x, y + 22, () -> "The big totem on screen when one pops", DARK_GRAY));
 	}
 
 	private void layoutCrosshair(int x, int y, int w) {
@@ -641,6 +677,8 @@ public class TweaksScreen extends Screen {
 			}
 			case PARTICLES -> {
 				s.particles.clear();
+				s.particleSize = d.particleSize;
+				s.particleSizes.clear();
 				s.totemSize = d.totemSize;
 			}
 			case CROSSHAIR -> {
@@ -695,8 +733,17 @@ public class TweaksScreen extends Screen {
 			case FIRE -> s.hideFire ? "Hidden" : s.fireLower > 0 ? "Low " + pct(s.fireLower) : "Normal";
 			case PARTICLES -> {
 				long hidden = s.particles.values().stream().filter(b -> b).count();
-				String text = hidden == 0 ? "All showing" : hidden + " hidden";
-				yield s.totemSize < 1 ? text + " · totem " + pct(s.totemSize) : text;
+				List<String> parts = new ArrayList<>();
+				if (hidden > 0) {
+					parts.add(hidden + " hidden");
+				}
+				if (s.particleSize != 1f || !s.particleSizes.isEmpty()) {
+					parts.add("Resized");
+				}
+				if (s.totemSize < 1) {
+					parts.add("totem " + pct(s.totemSize));
+				}
+				yield parts.isEmpty() ? "All showing" : String.join(" · ", parts);
 			}
 			case CROSSHAIR -> Tweaks.crosshair().label;
 			case SWING -> s.swingSpeed == 100 ? "Normal" : s.swingSpeed + "%";
