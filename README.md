@@ -9,11 +9,11 @@ on your side only, so it works on any server, and nothing shows you information 
 
 ## Getting started
 
-Type `/osmium` to open the main menu. Every feature has an ON/OFF switch and a Settings button there. The Commands
+Type `/osmium` to open the main menu. Features are sorted into groups, each with its key, settings and an ON/OFF switch. The Commands
 button in the bottom left lists every command, with buttons to copy it or put it in chat.
 
-All keys start unbound so they don't clash with your other mods. Set the ones you want under
-Options → Controls → Key Binds → Osmium Utils.
+All keys start unbound so they don't clash with your other mods. Set the ones you want in the
+menu: click a feature's key button and press a key.
 
 ![Main menu](docs/menu.png)
 
@@ -44,6 +44,12 @@ There's also a viewer for the entity you look at.
 **Image Text** (`/imagetext`). Turns a picture into colored text in an item's tooltip or a book. `/bookeditor` writes books with colors and styles.
 
 **FPS & Ping**. Your frame rate and ping in a box you can move. Off by default.
+
+**Coordinates**. Your position and direction in a box you can move. Off by default.
+
+**Free Look**. Hold a key to look around in third person while you keep facing the same way. Some servers don't allow it.
+
+**Saturation**. A gold outline on the hunger bar for your saturation, a preview of the food in your hand, and both in food tooltips.
 
 **Command generator** (`/cmdgen`). Build `/give`, `/summon`, `/effect` and `/attribute` commands with styled names and lore.
 

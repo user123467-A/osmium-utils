@@ -6,6 +6,8 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** A small column of option buttons with Done; Esc or Done goes back to the screen it came from. */
@@ -16,6 +18,7 @@ public class OptionsScreen extends Screen {
 	private static final int BUTTON_W = 180;
 	private final Screen parent;
 	private final List<Option> options;
+	private final KeyButtons keys = new KeyButtons();
 	private final java.util.Map<Button, Option> buttons = new java.util.LinkedHashMap<>();
 
 	public OptionsScreen(String title, Screen parent, List<Option> options) {
@@ -27,6 +30,7 @@ public class OptionsScreen extends Screen {
 	@Override
 	protected void init() {
 		buttons.clear();
+		keys.clear();
 		int x = (this.width - BUTTON_W) / 2;
 		int y = 32;
 		for (Option o : options) {
@@ -36,7 +40,21 @@ public class OptionsScreen extends Screen {
 			buttons.put(b, o);
 			y += 24;
 		}
+		for (var key : KeyButtons.of(getTitle().getString())) {
+			addRenderableWidget(keys.add(key, x, y, BUTTON_W, 20));
+			y += 24;
+		}
 		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(x, y + 6, BUTTON_W, 20).build());
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		return keys.click(event) || super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		return keys.press(event) || super.keyPressed(event);
 	}
 
 	@Override

@@ -2,6 +2,18 @@
 
 The newest version comes first; the upload uses the notes under the first heading.
 
+## 1.8.0
+
+- The menu is sorted into groups (PvP, HUD, View, Tools), with one tidy row per feature.
+- Set keys right in the menu or in a feature's settings: click the key, press a new one, Esc for none. A key that something else uses too shows in red.
+- Packs & Tweaks has a new look and layout.
+
+## 1.7.0
+
+- New Coordinates display, off by default: your position and direction, and optionally the matching Nether or Overworld spot. Move, resize and color it.
+- New Free Look: hold a key to look around in third person while you keep facing the same way. Bind the key in Controls.
+- New Saturation, like AppleSkin: a gold outline on the hunger bar, a preview of the food in your hand, and hunger and saturation in food tooltips. Turns itself off if AppleSkin is installed.
+
 ## 1.6.0
 
 - Particle sizes: make all particles, or just one kind (crits, totem, block breaking...), smaller or bigger. Under Tweaks > Particles.

@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
@@ -32,6 +33,7 @@ public class TabInfoScreen extends Screen {
 	private static final int TOP = 58;
 
 	private double scroll;
+	private final KeyButtons keys = new KeyButtons();
 
 	/** Something drawn on screen that can be clicked to flip the pick saved under key. */
 	public record Chip(int x, int y, int w, String key, String text) {
@@ -46,6 +48,22 @@ public class TabInfoScreen extends Screen {
 
 	public TabInfoScreen() {
 		super(Component.literal("Tab Info"));
+	}
+
+	/** Its keys, top right. */
+	@Override
+	protected void init() {
+		keys.clear();
+		int x = this.width - 10;
+		for (var key : KeyButtons.of("Tab Info").reversed()) {
+			x -= 90;
+			addRenderableWidget(keys.addShort(key, x, 5, 86, 16));
+		}
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		return keys.press(event) || super.keyPressed(event);
 	}
 
 	@Override
@@ -118,6 +136,9 @@ public class TabInfoScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (keys.click(event)) {
+			return true;
+		}
 		for (Chip chip : buttons()) {
 			if (chip.contains(event.x(), event.y())) {
 				TabInfoConfig.flip(chip.key());
@@ -159,12 +180,12 @@ public class TabInfoScreen extends Screen {
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		g.fill(0, 0, this.width, this.height, PANEL);
 		g.text(this.font, "Tab Info", 10, 10, GOLD, true);
-		String hint = "Click to show/hide on everyone. Green = on, yellow edge = new.";
-		g.text(this.font, fit(hint, this.width - 80), 70, 10, GRAY, true);
 		for (Chip chip : buttons()) {
 			drawChip(g, chip, chip.text(), mouseX, mouseY);
 		}
 		g.text(this.font, "Players (" + players(Minecraft.getInstance()).size() + ")", 10, TOP, GOLD, true);
+		String hint = "Click to show/hide on everyone. Green = on, yellow edge = new.";
+		g.text(this.font, fit(hint, this.width - 90), 80, TOP, GRAY, true);
 		g.fill(10, TOP + 11, this.width - 10, TOP + 12, 0xFF303030);
 
 		List<Label> labels = new ArrayList<>();

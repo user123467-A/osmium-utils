@@ -63,10 +63,10 @@ public final class Tweaks {
 	}
 
 	public enum Particle {
-		CRIT("Hide crit hits"), SHARPNESS("Hide sharpness hits"), EATING("Hide eating crumbs"),
-		BLOCK_BREAKING("Hide block breaking"), TOTEM("Hide totem particles"), EXPLOSIONS("Hide explosions"),
-		POTION("Hide potion swirls"), SWEEP("Hide sweep attacks"), DAMAGE("Hide damage hearts"),
-		MACE_WIND("Hide mace & wind bursts");
+		CRIT("Crit hits"), SHARPNESS("Sharpness hits"), EATING("Eating crumbs"),
+		BLOCK_BREAKING("Block breaking"), TOTEM("Totem particles"), EXPLOSIONS("Explosions"),
+		POTION("Potion swirls"), SWEEP("Sweep attacks"), DAMAGE("Damage hearts"),
+		MACE_WIND("Mace & wind bursts");
 
 		public final String label;
 

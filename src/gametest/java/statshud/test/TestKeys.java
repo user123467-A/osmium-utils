@@ -28,7 +28,10 @@ final class TestKeys {
 			Map.entry("key.datainspect.viewer", InputConstants.KEY_X),
 			Map.entry("key.datainspect.settings", InputConstants.KEY_R),
 			Map.entry("key.imagetext.open", InputConstants.KEY_P),
-			Map.entry("key.fpsping.toggle", InputConstants.KEY_COMMA));
+			Map.entry("key.fpsping.toggle", InputConstants.KEY_COMMA),
+			Map.entry("key.coords.toggle", InputConstants.KEY_PERIOD),
+			Map.entry("key.freelook.look", InputConstants.KEY_LALT),
+			Map.entry("key.saturation.toggle", InputConstants.KEY_SEMICOLON));
 
 	private TestKeys() {
 	}

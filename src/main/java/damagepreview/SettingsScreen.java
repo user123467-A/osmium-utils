@@ -9,6 +9,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Picks which lines the damage preview shows and how it finds a target. Changes apply and save right away. */
@@ -23,6 +25,7 @@ public class SettingsScreen extends Screen {
 	private static final DamageCalc.Result EXAMPLE = new DamageCalc.Result(6.4, 9.6, 3.1, 0.62f, false, 20, true, true, 20, 12.5);
 
 	private final Screen parent;
+	private final KeyButtons keys = new KeyButtons();
 
 	public SettingsScreen(Screen parent) {
 		super(Component.literal("Damage Preview"));
@@ -31,7 +34,7 @@ public class SettingsScreen extends Screen {
 
 	@Override
 	protected void init() {
-		Settings s = Settings.get();
+		keys.clear();
 		int left = this.width / 2 - BUTTON_W - 6;
 		int right = this.width / 2 + 6;
 		int top = TOP;
@@ -52,7 +55,7 @@ public class SettingsScreen extends Screen {
 				(st, v) -> st.showShield = v);
 
 		y = top;
-		toggle(right, y, "Damage preview", "Turns the whole thing on or off (also the O key)", st -> st.enabled,
+		toggle(right, y, "Damage preview", "Turns the whole thing on or off", st -> st.enabled,
 				(st, v) -> st.enabled = v);
 		cycle(right, y += ROW, st -> "Aim: " + st.aim.label,
 				"How far from your crosshair someone can be and still get the preview",
@@ -63,12 +66,18 @@ public class SettingsScreen extends Screen {
 				"How long it stays up after they leave your view", Settings::nextLinger);
 		cycle(right, y += ROW, st -> "Text size: " + st.size.label, "Size of the text above their head",
 				st -> st.size = Settings.Size.values()[(st.size.ordinal() + 1) % Settings.Size.values().length]);
+		int half = (BUTTON_W - 4) / 2;
+		y += ROW;
+		int x = right;
+		for (var key : KeyButtons.of("Damage Preview")) {
+			addRenderableWidget(keys.addShort(key, x, y, half, 20));
+			x += half + 4;
+		}
+		y += ROW;
 		addRenderableWidget(Button.builder(Component.literal("Colors..."), b -> this.minecraft.gui.setScreen(new ColorsScreen(this)))
-				.bounds(right, y += ROW, BUTTON_W, 20)
+				.bounds(right, y, half, 20)
 				.tooltip(Tooltip.create(Component.literal("The color of each line of text"))).build());
-
-		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
-				.bounds(right, y + ROW + 6, BUTTON_W, 20).build());
+		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(right + half + 4, y, half, 20).build());
 	}
 
 	private static String seconds(float s) {
@@ -94,6 +103,16 @@ public class SettingsScreen extends Screen {
 			st.save();
 			b.setMessage(Component.literal(text.apply(st)));
 		}).bounds(x, y, BUTTON_W, 20).tooltip(Tooltip.create(Component.literal(tip))).build());
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		return keys.click(event) || super.mouseClicked(event, doubleClick);
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		return keys.press(event) || super.keyPressed(event);
 	}
 
 	@Override

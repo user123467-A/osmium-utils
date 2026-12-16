@@ -15,6 +15,9 @@
 			"statshud.test.TabInfoTest",
 			"statshud.test.DataInspectTest",
 			"statshud.test.ImageTextTest",
+			"statshud.test.CoordsTest",
+			"statshud.test.FreeLookTest",
+			"statshud.test.SaturationTest",
 			"statshud.test.MenuTest",
 			"statshud.test.HudScreenshotTest"
 		],

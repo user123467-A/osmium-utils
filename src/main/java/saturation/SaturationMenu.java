@@ -1,0 +1,38 @@
+package saturation;
+
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+
+/** Buttons for the main menu ("myutils_menu" entrypoint); JDK types only, so no dependency on it. */
+public class SaturationMenu implements Consumer<BiConsumer<Supplier<String>, Runnable>> {
+	@Override
+	public void accept(BiConsumer<Supplier<String>, Runnable> add) {
+		add.accept(() -> "Saturation|" + (Saturation.enabled() ? "ON" : "OFF"), () -> Saturation.setEnabled(!Saturation.enabled()));
+		add.accept(() -> "Saturation|Settings", () -> {
+			Minecraft mc = Minecraft.getInstance();
+			mc.gui.setScreen(settings(mc.gui.screen()));
+		});
+	}
+
+	public static Screen settings(Screen parent) {
+		Settings s = Settings.get();
+		return new OptionsScreen("Saturation", parent, () -> List.of(
+				new OptionsScreen.Option(() -> "Saturation: " + onOff(s.enabled), "Turns all of this on or off", () -> s.enabled = !s.enabled),
+				new OptionsScreen.Option(() -> "On hunger bar: " + onOff(s.hungerBar), "Gold outline on the hunger bar for the saturation you have",
+						() -> s.hungerBar = !s.hungerBar),
+				new OptionsScreen.Option(() -> "Held food preview: " + onOff(s.heldFood), "Flashes what the food in your hand would give you",
+						() -> s.heldFood = !s.heldFood),
+				new OptionsScreen.Option(() -> "Food tooltips: " + onOff(s.tooltip), "Shows hunger and saturation in food tooltips",
+						() -> s.tooltip = !s.tooltip)),
+				s::save);
+	}
+
+	private static String onOff(boolean on) {
+		return on ? "ON" : "OFF";
+	}
+}

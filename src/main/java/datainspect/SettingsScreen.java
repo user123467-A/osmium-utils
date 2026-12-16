@@ -64,7 +64,11 @@ public class SettingsScreen extends Screen {
 		cycle(right, y += ROW, st -> "Colors: " + st.theme.label, "Color set; any #RRGGBB can be set in config/datainspect.json",
 				st -> st.useTheme(Settings.Theme.values()[(st.theme.ordinal() + 1) % Settings.Theme.values().length]));
 
-		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(right, y + ROW + 6, BUTTON_W, 20).build());
+		int half = (BUTTON_W - 4) / 2;
+		addRenderableWidget(Button.builder(Component.literal("Keys..."), b -> this.minecraft.gui.setScreen(new KeysScreen(this)))
+				.bounds(right, y + ROW + 6, half, 20)
+				.tooltip(Tooltip.create(Component.literal("Set a key for each part"))).build());
+		addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(right + half + 4, y + ROW + 6, half, 20).build());
 	}
 
 	private static String limit(int value) {

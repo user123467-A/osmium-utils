@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "saturation.mixin",
+	"compatibilityLevel": "${java}",
+	"client": ${mixins},
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

@@ -44,7 +44,8 @@ public class MergeTest implements FabricClientGameTest {
 						continue;
 					}
 					if (n.startsWith("key.osmiumpvp.menu.") || n.startsWith("key.osmiumpvp.packs.")
-							|| n.startsWith("key.osmiumpvp.damagepreview.") || n.startsWith("key.osmiumpvp.tabinfo.") || n.startsWith("key.osmiumpvp.fpsping.")) {
+							|| n.startsWith("key.osmiumpvp.damagepreview.") || n.startsWith("key.osmiumpvp.tabinfo.") || n.startsWith("key.osmiumpvp.fpsping.")
+							|| n.startsWith("key.osmiumpvp.coords.") || n.startsWith("key.osmiumpvp.freelook.") || n.startsWith("key.osmiumpvp.saturation.")) {
 						bad.add(n + " should not exist (Osmium Utils has it)");
 					} else if (key.getCategory() != ours) {
 						bad.add(n + " is under " + key.getCategory().id() + ", not the Osmium Utils heading");
@@ -87,13 +88,34 @@ public class MergeTest implements FabricClientGameTest {
 			List<String> labels = context.computeOnClient(mc -> ((MenuScreen) mc.gui.screen()).labels());
 			System.out.println("[MergeTest] menu: " + labels);
 			context.takeScreenshot("merged-menu");
+			if (FabricLoader.getInstance().isModLoaded("osmiumutils-extras")) {
+				// Its features have their own group, with key buttons where they have a key.
+				int[] at = context.computeOnClient(mc -> {
+					var b = ((MenuScreen) mc.gui.screen()).groupButton("Freecam");
+					if (b == null || !b.getMessage().getString().equals("Extras")) {
+						throw new AssertionError("FAILED: Freecam is not in a group called Extras");
+					}
+					return new int[] {b.getX() + b.getWidth() / 2, b.getY() + b.getHeight() / 2, mc.getWindow().getGuiScale()};
+				});
+				context.getInput().setCursorPos(at[0] * at[2], at[1] * at[2]);
+				context.waitTicks(1);
+				context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+				context.waitTicks(3);
+				context.takeScreenshot("menu-extras-group");
+				List<String> noKey = context.computeOnClient(mc -> List.of("Freecam", "Tracking", "Radar").stream()
+						.filter(f -> ((MenuScreen) mc.gui.screen()).keyButton(f) == null).toList());
+				if (!noKey.isEmpty()) {
+					throw new AssertionError("FAILED: no key button for " + noKey);
+				}
+				System.out.println("[MergeTest] PASS: the Extras have their own group with key buttons");
+			}
 			Set<String> seen = new HashSet<>();
 			for (String label : labels) {
 				if (!seen.add(label)) {
 					throw new AssertionError("FAILED: \"" + label + "\" is in the menu twice");
 				}
 			}
-			for (String want : List.of("FPS & Ping|Settings", "Hitboxes|Settings", "Block Highlight|Settings", "Held Durability|Settings", "Crosshair Charge|ON", "Crosshair Charge|Settings", "Totem Counter|Settings", "Armor HUD|Settings", "Damage Preview|Settings")) {
+			for (String want : List.of("FPS & Ping|Settings", "Coordinates|Settings", "Free Look|Settings", "Saturation|Settings", "Hitboxes|Settings", "Block Highlight|Settings", "Held Durability|Settings", "Crosshair Charge|ON", "Crosshair Charge|Settings", "Totem Counter|Settings", "Armor HUD|Settings", "Damage Preview|Settings")) {
 				if (!labels.contains(want)) {
 					throw new AssertionError("FAILED: the menu has no \"" + want + "\": " + labels);
 				}

@@ -27,17 +27,19 @@ import statshud.Ui.Control;
 import statshud.Ui.Label;
 
 /**
- * Pick, item by item, which of your packs each texture comes from. PVP shows the
- * usual fighting gear; ALL shows every texture any of your packs changes. Apply
+ * Pick, item by item, which of your packs each texture comes from. Gear shows the
+ * usual fighting gear, Textures every texture any of your packs changes. Apply
  * builds the mix and reloads.
  */
 public class PackMixerScreen extends Screen {
-	private static final int TOP = 18;
-	private static final int BOTTOM = 20;
-	private static final int LIST_W = 132;
-	private static final int INSPECT_W = 118;
-	private static final int ROW_H = 18;
-	private static final int CELL = 50;
+	private static final int TOP = Ui.HEADER + Ui.GAP;
+	private static final int LIST_W = 134;
+	/** Left edge of the part with the picked texture and the packs that have it. */
+	private static final int MAIN_X = Ui.GAP + LIST_W + Ui.GAP;
+	private static final int LIST_TOP = TOP + 22;
+	private static final int TILE = 21;
+	private static final int TILES = (LIST_W - 8) / TILE;
+	private static final int CARD_H = 36;
 
 	/** One row of the list: a name, the textures it covers, and an icon. */
 	public record Entry(String name, List<String> textures, ItemStack icon, String heading) {
@@ -50,14 +52,15 @@ public class PackMixerScreen extends Screen {
 	private final List<Control> controls = new ArrayList<>();
 	private final List<Entry> entries = new ArrayList<>();
 	private List<Entry> shown = new ArrayList<>();
-	/** What the list shows: a heading (String) before each group, then its entries. */
+	/** What the list shows: a heading (String) before each group, then rows of entries (several tiles, or one name). */
 	private List<Object> rows = new ArrayList<>();
 	private static final Deque<Map<String, String>> UNDO = new ArrayDeque<>();
 	private static String selectedName;
-	private static String inspectSource;
 	private EditBox search;
 	private int listScroll;
-	private int gridScroll;
+	private int cardScroll;
+	/** The pack under the mouse: shown big until you move away. */
+	private String hoverSource;
 	private String status = "";
 
 	// presets popup
@@ -132,9 +135,14 @@ public class PackMixerScreen extends Screen {
 	private static Entry pvpEntry(String heading, String spec) {
 		String name;
 		String[] parts;
+		ItemStack icon = null;
 		if (spec.startsWith("#")) {
 			int colon = spec.indexOf(':');
 			name = spec.substring(1, colon);
+			String first = name.substring(0, name.indexOf(' ') < 0 ? name.length() : name.indexOf(' ')).toLowerCase(Locale.ROOT);
+			if (name.endsWith(" worn")) {
+				icon = itemIcon(first.equals("elytra") ? first : first + "_chestplate");
+			}
 			parts = spec.substring(colon + 1).split(",");
 			for (int i = 0; i < parts.length; i++) {
 				parts[i] = "minecraft:textures/" + parts[i] + ".png";
@@ -147,26 +155,24 @@ public class PackMixerScreen extends Screen {
 				parts[i] = PackMixer.item(parts[i]);
 			}
 			Item item = BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(id)).orElse(null);
+			icon = itemIcon(id);
 			name = item == null ? PackMixer.prettyName(parts[0]) : new ItemStack(item).getHoverName().getString();
 		}
 		if (PackMixer.sourcesFor(parts[0]).isEmpty()) {
 			return null;
 		}
-		return new Entry(name, List.of(parts), iconFor(parts[0]), heading);
+		return new Entry(name, List.of(parts), icon != null ? icon : iconFor(parts[0]), heading);
 	}
 
 	private static ItemStack iconFor(String texture) {
-		if (!PackMixer.folder(texture).equals("item")) {
-			String path = Identifier.parse(texture).getPath();
-			String name = path.substring(path.lastIndexOf('/') + 1).replace(".png", "");
-			if (PackMixer.folder(texture).equals("block")) {
-				Item item = BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(name)).orElse(null);
-				return item == null ? ItemStack.EMPTY : new ItemStack(item);
-			}
+		String folder = PackMixer.folder(texture);
+		if (!folder.equals("item") && !folder.equals("block")) {
 			return ItemStack.EMPTY;
 		}
-		String path = Identifier.parse(texture).getPath();
-		String name = path.substring(path.lastIndexOf('/') + 1).replace(".png", "");
+		return itemIcon(texture.substring(texture.lastIndexOf('/') + 1).replace(".png", ""));
+	}
+
+	private static ItemStack itemIcon(String name) {
 		Item item = BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(name)).orElse(null);
 		return item == null ? ItemStack.EMPTY : new ItemStack(item);
 	}
@@ -196,14 +202,81 @@ public class PackMixerScreen extends Screen {
 		}
 		rows = new ArrayList<>();
 		String heading = null;
+		List<Entry> row = null;
 		for (Entry entry : shown) {
 			if (!entry.heading().equals(heading)) {
 				heading = entry.heading();
 				rows.add(heading);
+				row = null;
 			}
-			rows.add(entry);
+			if (row == null || row.size() >= (tiles() ? TILES : 1)) {
+				row = new ArrayList<>();
+				rows.add(row);
+			}
+			row.add(entry);
 		}
-		listScroll = Math.clamp(listScroll, 0, Math.max(0, rows.size() - visibleRows()));
+		listScroll = Math.clamp(listScroll, 0, maxListScroll());
+	}
+
+	/** Gear is a chest of item icons; Textures has too many look-alikes for that, so it lists names. */
+	private boolean tiles() {
+		return tab == Ui.Tab.PVP;
+	}
+
+	private int rowHeight(Object row) {
+		return row instanceof String ? 15 : tiles() ? TILE : 18;
+	}
+
+	private int listBottom() {
+		return this.height - Ui.FOOTER - Ui.GAP - 3;
+	}
+
+	/** The first row to show so that the last one is just in view. */
+	private int maxListScroll() {
+		int room = listBottom() - LIST_TOP;
+		int first = rows.size();
+		while (first > 0 && (room -= rowHeight(rows.get(first - 1))) >= 0) {
+			first--;
+		}
+		return Math.min(first, Math.max(0, rows.size() - 1));
+	}
+
+	private interface EntryAt {
+		void at(Entry entry, int x, int y, int w, int h);
+	}
+
+	/** Goes over the entries in view with where each one is. */
+	private void eachShown(EntryAt action, java.util.function.ObjIntConsumer<String> headings) {
+		int y = LIST_TOP;
+		for (int i = listScroll; i < rows.size(); i++) {
+			Object row = rows.get(i);
+			int h = rowHeight(row);
+			if (y + h > listBottom()) {
+				break;
+			}
+			if (row instanceof String heading) {
+				headings.accept(heading, y);
+			} else {
+				int x = Ui.GAP + 4;
+				int w = tiles() ? TILE : LIST_W - 8;
+				for (Object entry : (List<?>) row) {
+					action.at((Entry) entry, x, y, w, h);
+					x += w;
+				}
+			}
+			y += h;
+		}
+	}
+
+	private Entry entryAt(double mx, double my) {
+		Entry[] found = new Entry[1];
+		eachShown((entry, x, y, w, h) -> {
+			if (mx >= x && mx < x + w && my >= y && my < y + h) {
+				found[0] = entry;
+			}
+		}, (heading, y) -> {
+		});
+		return found[0];
 	}
 
 	private Entry selected() {
@@ -223,49 +296,44 @@ public class PackMixerScreen extends Screen {
 		PackMixer.forgetActive();
 		buildEntries();
 		Ui.lastTab = tab;
-		controls.add(new Label(6, 4, "Pack Mixer", Ui.GOLD));
-		Ui.tabs(controls, 6 + font.width("Pack Mixer") + 10, 3, tab);
-		controls.add(new Label(this.width - 130, 4, () -> PackMixer.packCount() + " packs · " + PackMixer.get().picks.size()
-				+ " picks", Ui.GRAY));
+		Ui.tabs(controls, this.width, tab);
 
-		search = new EditBox(font, 4, TOP + 3, LIST_W - 8, 13, Component.literal("Search"));
-		search.setHint(Component.literal(tab == Ui.Tab.PVP ? "Search gear..." : "Search textures...")
-				.withStyle(s -> s.withColor(0x707070)));
+		search = new EditBox(font, Ui.GAP + 4, TOP + 4, LIST_W - 8, 13, Component.literal("Search"));
+		search.setHint(Component.literal(tiles() ? "Find an item" : "Find a texture").withStyle(s -> s.withColor(Ui.DARK_GRAY & 0xFFFFFF)));
 		search.setResponder(v -> filter());
 		addRenderableWidget(search);
 
-		controls.add(new Btn(this.width - INSPECT_W - 46, TOP + 3, 40, 13, () -> "Undo", () -> false, this::undo));
-
-		// Inspector buttons
-		int ix = this.width - INSPECT_W + 6;
-		int iw = INSPECT_W - 12;
-		int iy = TOP + 122;
-		controls.add(new Btn(ix, iy, iw, 14, () -> "Use this", () -> inspectedIsPicked(), this::useInspected));
-		controls.add(new Btn(ix, iy + 17, iw, 14, "Edit this texture", this::editInspected));
-		controls.add(new Btn(ix, iy + 34, iw, 14, "Back to vanilla", () -> {
+		// Next to the big picture
+		int bx = MAIN_X + 8 + preview() + 8;
+		int bw = Math.min(100, (this.width - Ui.GAP - 8 - bx - 4) / 2);
+		int top = TOP + 8 + preview() - 14;
+		controls.add(new Btn(bx, top, bw, 14, "Edit texture", this::editPicked));
+		controls.add(new Btn(bx + bw + 4, top, bw, 14, "Use vanilla", () -> {
 			Entry entry = selected();
 			if (entry != null) {
 				pick(entry, PackMixer.VANILLA);
 			}
 		}));
 
-		// Bottom bar
-		int by = this.height - BOTTOM + 3;
-		controls.add(new Btn(4, by, 62, 14, "Main packs", this::openMainPacks));
-		controls.add(new Btn(70, by, 50, 14, "Presets", this::openPresets));
-		controls.add(new Btn(124, by, 50, 14, "Rescan", () -> {
+		// Bottom strip
+		int by = this.height - Ui.FOOTER + 2;
+		controls.add(new Btn(Ui.GAP, by, 62, 14, "Main packs", this::openMainPacks));
+		controls.add(new Btn(Ui.GAP + 65, by, 50, 14, "Presets", this::openPresets));
+		controls.add(new Btn(Ui.GAP + 118, by, 44, 14, "Rescan", () -> {
 			PackMixer.rescan();
 			status = "Found " + PackMixer.packCount() + " packs";
 			rebuildWidgets();
 		}));
-		controls.add(new Btn(this.width - 64, by, 60, 14, () -> "Apply", PackMixer::unapplied, this::applyMix));
+		controls.add(new Btn(Ui.GAP + 165, by, 34, 14, () -> "Undo", () -> false, this::undo));
+		controls.add(new Btn(this.width - Ui.GAP - 60, by, 60, 14, () -> "Apply", PackMixer::unapplied, this::applyMix));
 		if (presetsOpen) {
 			openPresets();
 		}
 	}
 
-	private int visibleRows() {
-		return Math.max(1, (this.height - BOTTOM - (TOP + 20)) / ROW_H);
+	/** Size of the big picture. */
+	private int preview() {
+		return Math.clamp(this.height / 5, 48, 96);
 	}
 
 	// ------------------------------------------------------------------ actions
@@ -283,7 +351,6 @@ public class PackMixerScreen extends Screen {
 				PackMixer.setPick(texture, PackMixer.VANILLA);
 			}
 		}
-		inspectSource = sourceId;
 		status = "";
 	}
 
@@ -299,35 +366,13 @@ public class PackMixerScreen extends Screen {
 		status = "";
 	}
 
-	private boolean inspectedIsPicked() {
-		Entry entry = selected();
-		return entry != null && inspected(entry).equals(PackMixer.pick(entry.main()));
-	}
-
-	private String inspected(Entry entry) {
-		List<PackMixer.Source> sources = PackMixer.sourcesFor(entry.main());
-		for (PackMixer.Source source : sources) {
-			if (source.id().equals(inspectSource)) {
-				return inspectSource;
-			}
-		}
-		return PackMixer.pick(entry.main());
-	}
-
-	private void useInspected() {
-		Entry entry = selected();
-		if (entry != null) {
-			pick(entry, inspected(entry));
-		}
-	}
-
-	private void editInspected() {
+	private void editPicked() {
 		Entry entry = selected();
 		if (entry == null) {
 			return;
 		}
 		TextureEditorScreen editor = new TextureEditorScreen();
-		editor.openTexture(entry.main(), inspected(entry));
+		editor.openTexture(entry.main(), PackMixer.pick(entry.main()));
 		Ui.lastTab = Ui.Tab.CREATE;
 		Minecraft.getInstance().gui.setScreen(editor);
 	}
@@ -357,13 +402,14 @@ public class PackMixerScreen extends Screen {
 
 	private void openPresets() {
 		presetsOpen = true;
+		search.visible = false; // it would show through
 		presetControls.clear();
 		int[] p = presetPanel();
 		if (presetName != null) {
 			removeWidget(presetName);
 		}
 		presetName = new EditBox(font, p[0] + 6, p[1] + 20, p[2] - 60, 14, Component.literal("Name"));
-		presetName.setHint(Component.literal("Name for your picks").withStyle(s -> s.withColor(0x707070)));
+		presetName.setHint(Component.literal("Name for your picks").withStyle(s -> s.withColor(Ui.DARK_GRAY & 0xFFFFFF)));
 		addRenderableWidget(presetName);
 		presetControls.add(new Btn(p[0] + p[2] - 50, p[1] + 20, 44, 14, "Save", () -> {
 			String name = presetName.getValue().strip();
@@ -400,6 +446,7 @@ public class PackMixerScreen extends Screen {
 
 	private void closePresets() {
 		presetsOpen = false;
+		search.visible = true;
 		presetControls.clear();
 		if (presetName != null) {
 			removeWidget(presetName);
@@ -437,30 +484,22 @@ public class PackMixerScreen extends Screen {
 				return true;
 			}
 		}
-		// List rows
-		int listTop = TOP + 20;
-		if (mx < LIST_W && my >= listTop && my < this.height - BOTTOM) {
-			int row = (int) ((my - listTop) / ROW_H);
-			int index = listScroll + row;
-			if (row < visibleRows() && index < rows.size() && rows.get(index) instanceof Entry entry) {
-				if (!entry.name().equals(selectedName)) {
-					selectedName = entry.name();
-					inspectSource = null;
-					gridScroll = 0;
-				}
+		Entry clicked = entryAt(mx, my);
+		if (clicked != null) {
+			if (!clicked.name().equals(selectedName)) {
+				selectedName = clicked.name();
+				cardScroll = 0;
 			}
 			setFocused(null);
 			return true;
 		}
-		// Grid cells: a click picks that pack
+		// Pack cards: a click uses that pack
 		Entry entry = selected();
 		if (entry != null) {
 			List<PackMixer.Source> sources = PackMixer.sourcesFor(entry.main());
 			for (int i = 0; i < sources.size(); i++) {
-				int[] c = cell(i);
-				if (c != null && mx >= c[0] && mx < c[0] + CELL && my >= c[1] && my < c[1] + CELL + 10) {
-					inspectSource = sources.get(i).id();
-					pick(entry, inspectSource);
+				if (onCard(i, mx, my)) {
+					pick(entry, sources.get(i).id());
 					return true;
 				}
 			}
@@ -468,25 +507,40 @@ public class PackMixerScreen extends Screen {
 		return super.mouseClicked(event, doubleClick);
 	}
 
-	/** Pixel position of grid cell i, or null when scrolled out of view. */
+	private int cardColumns() {
+		return Math.max(1, (this.width - Ui.GAP - 8 - MAIN_X - 8 + 4) / 128);
+	}
+
+	private int cardW() {
+		int columns = cardColumns();
+		return (this.width - Ui.GAP - 8 - MAIN_X - 8 - (columns - 1) * 4) / columns;
+	}
+
+	/** Pixel position of pack card i, or null when scrolled out of view. */
 	public int[] cell(int i) {
-		int left = LIST_W + 8;
-		int right = this.width - INSPECT_W - 6;
-		int perRow = Math.max(1, (right - left) / (CELL + 6));
-		int row = i / perRow - gridScroll;
-		int y = TOP + 32 + row * (CELL + 16);
-		if (row < 0 || y + CELL + 10 > this.height - BOTTOM) {
+		int row = i / cardColumns() - cardScroll;
+		int y = TOP + 8 + preview() + 6 + row * (CARD_H + 4);
+		if (row < 0 || y + CARD_H > this.height - Ui.FOOTER - Ui.GAP - 2) {
 			return null;
 		}
-		return new int[] {left + (i % perRow) * (CELL + 6), y};
+		return new int[] {MAIN_X + 8 + i % cardColumns() * (cardW() + 4), y};
+	}
+
+	private boolean onCard(int i, double mx, double my) {
+		int[] c = cell(i);
+		return c != null && mx >= c[0] && mx < c[0] + cardW() && my >= c[1] && my < c[1] + CARD_H;
 	}
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		if (mx < LIST_W) {
-			listScroll = Math.clamp(listScroll - (int) Math.signum(sy) * 3, 0, Math.max(0, rows.size() - visibleRows()));
+		if (mx < MAIN_X) {
+			listScroll = Math.clamp(listScroll - (int) Math.signum(sy) * (tiles() ? 1 : 3), 0, maxListScroll());
 		} else {
-			gridScroll = Math.max(0, gridScroll - (int) Math.signum(sy));
+			Entry entry = selected();
+			int count = entry == null ? 0 : PackMixer.sourcesFor(entry.main()).size();
+			int cardRows = (count + cardColumns() - 1) / cardColumns();
+			int fit = Math.max(1, (this.height - Ui.FOOTER - Ui.GAP - 2 - (TOP + 8 + preview() + 6) + 4) / (CARD_H + 4));
+			cardScroll = Math.clamp(cardScroll - (int) Math.signum(sy), 0, Math.max(0, cardRows - fit));
 		}
 		return true;
 	}
@@ -504,17 +558,19 @@ public class PackMixerScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		g.fill(0, 0, this.width, this.height, 0xF0141414);
-		g.fill(0, 0, this.width, TOP, 0xFF101010);
-		g.fill(0, TOP, LIST_W, this.height - BOTTOM, Ui.SIDEBAR);
-		g.fill(this.width - INSPECT_W, TOP, this.width, this.height - BOTTOM, Ui.SIDEBAR);
-		g.fill(0, this.height - BOTTOM, this.width, this.height, 0xFF101010);
-		g.fill(0, TOP, this.width, TOP + 1, 0xFF303030);
-		g.fill(0, this.height - BOTTOM, this.width, this.height - BOTTOM + 1, 0xFF303030);
+		g.fill(0, 0, this.width, this.height, Ui.BACK);
+		g.fill(0, 0, this.width, Ui.HEADER, Ui.PANEL);
+		int panelH = this.height - Ui.FOOTER - Ui.GAP - TOP;
+		Ui.panel(g, Ui.GAP, TOP, LIST_W, panelH);
+		Ui.panel(g, MAIN_X, TOP, this.width - Ui.GAP - MAIN_X, panelH);
+		int picks = PackMixer.get().picks.size();
+		String count = PackMixer.packCount() + " packs, " + picks + (picks == 1 ? " pick" : " picks");
+		if (this.width > 360) {
+			g.text(font, count, this.width - Ui.GAP - font.width(count), 6, Ui.DARK_GRAY, false);
+		}
 
-		drawList(g, mouseX, mouseY);
-		drawGrid(g, mouseX, mouseY);
-		drawInspector(g);
+		drawCards(g, mouseX, mouseY);
+		drawPicked(g);
 		boolean popup = presetsOpen;
 		for (Control control : controls) {
 			control.draw(g, !popup && control.contains(mouseX, mouseY));
@@ -522,21 +578,19 @@ public class PackMixerScreen extends Screen {
 		if (Minecraft.getInstance().gui.overlay() != null) {
 			PackMixer.forgetActive(); // packs are reloading
 		}
-		if (status.isEmpty() && PackMixer.unapplied()) {
-			String note = "Not applied: press Apply, or close";
-			g.text(font, note, this.width - 70 - font.width(note), this.height - BOTTOM + 6, Ui.GOLD, true);
+		String note = !status.isEmpty() ? status : PackMixer.unapplied() ? "Apply or close to use it" : "";
+		if (!note.isEmpty()) {
+			note = Ui.fit(note, this.width - Ui.GAP * 2 - 60 - 199 - 12);
+			g.text(font, note, this.width - Ui.GAP - 66 - font.width(note), this.height - Ui.FOOTER + 5,
+					status.startsWith("Applied") ? Ui.OK : status.startsWith("Could") ? Ui.RED : Ui.WARN, false);
 		}
-		if (!status.isEmpty()) {
-			int sw = font.width(status);
-			g.text(font, status, this.width - 70 - sw, this.height - BOTTOM + 6,
-					status.startsWith("Applied") ? Ui.GREEN : status.startsWith("Could") ? Ui.RED : Ui.GOLD, true);
-		}
+		drawList(g, mouseX, mouseY);
 		if (presetsOpen) {
 			int[] p = presetPanel();
 			g.fill(0, 0, this.width, this.height, 0x80000000);
-			g.fill(p[0], p[1], p[0] + p[2], p[1] + p[3], 0xF0181818);
-			g.fill(p[0], p[1], p[0] + p[2], p[1] + 1, Ui.BORDER);
-			g.text(font, "Presets: save or load all your picks", p[0] + 6, p[1] + 6, Ui.GOLD, true);
+			Ui.panel(g, p[0], p[1], p[2], p[3]);
+			Ui.panel(g, p[0], p[1], p[2], p[3]); // twice, so nothing behind it shows
+			Ui.heading(g, "Presets: save or load all your picks", p[0] + 6, p[1] + 6);
 			for (Control control : presetControls) {
 				control.draw(g, control.contains(mouseX, mouseY));
 			}
@@ -544,115 +598,103 @@ public class PackMixerScreen extends Screen {
 	}
 
 	private void drawList(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		int top = TOP + 20;
 		Entry current = selected();
-		for (int i = 0; i < visibleRows() && listScroll + i < rows.size(); i++) {
-			int y = top + i * ROW_H;
-			if (!(rows.get(listScroll + i) instanceof Entry entry)) {
-				String heading = ((String) rows.get(listScroll + i)).toUpperCase(Locale.ROOT);
-				g.text(font, heading, 6, y + 7, Ui.GOLD, false);
-				g.fill(10 + font.width(heading), y + 11, LIST_W - 6, y + 12, 0x40FFAA00);
-				continue;
-			}
+		Entry hovered = presetsOpen ? null : entryAt(mouseX, mouseY);
+		eachShown((entry, x, y, w, h) -> {
 			boolean on = entry == current;
-			if (on) {
-				g.fill(0, y, LIST_W, y + ROW_H, 0xFF1E4A1E);
-				g.fill(0, y, 2, y + ROW_H, Ui.GREEN);
-			} else if (!presetsOpen && mouseX < LIST_W && mouseY >= y && mouseY < y + ROW_H) {
-				g.fill(0, y, LIST_W, y + ROW_H, 0x30FFFFFF);
+			boolean explicit = PackMixer.explicitPick(entry.main()) != null;
+			if (tiles()) {
+				Ui.box(g, x, y, w - 1, h - 1, on ? Ui.BUTTON_ACTIVE : entry == hovered ? Ui.BUTTON_HOVER : Ui.CELL_BG);
+				if (!presetsOpen) {
+					g.item(entry.icon(), x + 2, y + 2); // older versions draw items on top of everything
+				}
+				if (explicit) {
+					g.fill(x + 2, y + h - 3, x + w - 3, y + h - 2, Ui.ACCENT); // you picked a pack for it
+				}
+				return;
+			}
+			if (on || entry == hovered) {
+				Ui.box(g, x, y, w, h - 1, on ? Ui.BUTTON_ACTIVE : Ui.CELL_BG);
 			}
 			// The texture really used: your pick, or what your enabled packs give now.
 			String picked = PackMixer.pick(entry.main());
 			PackMixer.Img icon = PackMixer.image(picked, entry.main());
-			Ui.picture(g, icon, PackMixer.frameHeight(picked, entry.main(), icon), 4, y + 1, 16);
-			PackMixer.Source source = PackMixer.source(picked);
-			boolean explicit = PackMixer.explicitPick(entry.main()) != null;
-			String from = PackMixer.sourceName(picked, entry.main());
-			g.text(font, Ui.fit(entry.name(), LIST_W - 26), 23, y + 1, on ? Ui.WHITE : 0xFFDDDDDD, false);
-			g.text(font, Ui.fit(explicit || picked.equals(PackMixer.VANILLA) || picked.equals(PackMixer.OWN) ? from : from + " (enabled)", LIST_W - 26), 23, y + 10,
-					explicit ? Ui.GREEN : Ui.DARK_GRAY, false);
-		}
+			Ui.picture(g, icon, PackMixer.frameHeight(picked, entry.main(), icon), x + 1, y, 16);
+			g.text(font, Ui.fit(entry.name(), w - 24), x + 20, y + 5, explicit ? Ui.ACCENT : on ? Ui.WHITE : Ui.GRAY, false);
+		}, (heading, y) -> Ui.heading(g, heading, Ui.GAP + 4, y + 4));
 		if (shown.isEmpty()) {
-			g.text(font, tab == Ui.Tab.ALL ? "None of your packs" : "Nothing matches", 6, top + 4, Ui.DARK_GRAY, false);
-			if (tab == Ui.Tab.ALL) {
-				g.text(font, "change any texture.", 6, top + 14, Ui.DARK_GRAY, false);
-				g.text(font, "Add packs with", 6, top + 30, Ui.DARK_GRAY, false);
-				g.text(font, "Main packs, then Rescan.", 6, top + 40, Ui.DARK_GRAY, false);
+			String[] lines = tab == Ui.Tab.ALL && (search == null || search.getValue().isBlank())
+					? new String[] {"No pack here changes", "a texture yet.", "", "Add some with Main", "packs, then Rescan."}
+					: new String[] {"Nothing found"};
+			for (int i = 0; i < lines.length; i++) {
+				g.text(font, lines[i], Ui.GAP + 6, LIST_TOP + 4 + i * 10, Ui.DARK_GRAY, false);
 			}
+		}
+		if (hovered != null) {
+			String picked = PackMixer.pick(hovered.main());
+			Ui.tip(g, hovered.name() + ": " + PackMixer.sourceName(picked, hovered.main()), mouseX, mouseY, this.width);
 		}
 	}
 
-	private void drawGrid(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	/** One card per pack that has the texture: its picture, its name, and a mark on the one in use. */
+	private void drawCards(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		hoverSource = null;
 		Entry entry = selected();
-		int left = LIST_W + 8;
 		if (entry == null) {
-			g.text(font, "Put packs in your resourcepacks folder,", left, TOP + 8, Ui.GRAY, true);
-			g.text(font, "then press Rescan.", left, TOP + 18, Ui.GRAY, true);
+			g.text(font, "Put packs in your resourcepacks", MAIN_X + 8, TOP + 8, Ui.GRAY, false);
+			g.text(font, "folder, then press Rescan.", MAIN_X + 8, TOP + 18, Ui.GRAY, false);
 			return;
 		}
 		List<PackMixer.Source> sources = PackMixer.sourcesFor(entry.main());
-		g.text(font, entry.name(), left, TOP + 5, Ui.WHITE, true);
-		g.text(font, sources.size() + " pack" + (sources.size() == 1 ? "" : "s") + " \u00b7 click one to use it",
-				left, TOP + 16, Ui.DARK_GRAY, false);
 		String picked = PackMixer.pick(entry.main());
-		String inspected = inspected(entry);
-		String hovered = null;
+		int w = cardW();
 		for (int i = 0; i < sources.size(); i++) {
 			int[] c = cell(i);
 			if (c == null) {
 				continue;
 			}
-			PackMixer.Source source = sources.get(i);
-			boolean on = source.id().equals(picked);
-			boolean hover = !presetsOpen && mouseX >= c[0] && mouseX < c[0] + CELL && mouseY >= c[1] && mouseY < c[1] + CELL + 10;
-			Ui.box(g, c[0], c[1], CELL, CELL, on ? 0xFF2E6B2E : hover ? Ui.BUTTON_HOVER : Ui.CELL_BG);
-			if (source.id().equals(inspected)) {
-				g.outline(c[0] - 1, c[1] - 1, CELL + 2, CELL + 2, Ui.WHITE);
-			}
-			PackMixer.Img cellImg = PackMixer.image(source.id(), entry.main());
-			Ui.picture(g, cellImg, PackMixer.frameHeight(source.id(), entry.main(), cellImg), c[0] + 5, c[1] + 5, CELL - 10);
-			if (on) {
-				g.fill(c[0] + CELL - 9, c[1] + 2, c[0] + CELL - 2, c[1] + 9, Ui.GREEN);
-			}
-			String label = Ui.fit(PackMixer.sourceName(source.id(), entry.main()), CELL + 4);
-			g.text(font, label, c[0] + (CELL - font.width(label)) / 2, c[1] + CELL + 2, on ? Ui.WHITE : Ui.GRAY, false);
+			String id = sources.get(i).id();
+			boolean on = id.equals(picked);
+			boolean hover = !presetsOpen && onCard(i, mouseX, mouseY);
 			if (hover) {
-				hovered = PackMixer.sourceName(source.id(), entry.main()) + (on && PackMixer.explicitPick(entry.main()) == null && !source.id().equals(PackMixer.VANILLA) && !source.id().equals(PackMixer.OWN) ? " (enabled in Main packs)" : "");
+				hoverSource = id;
 			}
-		}
-		if (hovered != null) {
-			int tw = font.width(hovered);
-			int tx = Math.min(mouseX + 8, this.width - tw - 6);
-			int ty = mouseY - 14;
-			g.fill(tx - 3, ty - 3, tx + tw + 3, ty + 11, 0xF0000000);
-			g.outline(tx - 3, ty - 3, tw + 6, 14, Ui.BORDER);
-			g.text(font, hovered, tx, ty, Ui.WHITE, false);
+			if (on) {
+				Ui.box(g, c[0] - 1, c[1] - 1, w + 2, CARD_H + 2, Ui.ACCENT);
+			}
+			Ui.box(g, c[0], c[1], w, CARD_H, hover ? Ui.BUTTON_HOVER : on ? Ui.BUTTON : Ui.CELL_BG);
+			PackMixer.Img img = PackMixer.image(id, entry.main());
+			Ui.picture(g, img, PackMixer.frameHeight(id, entry.main(), img), c[0] + 2, c[1] + 2, CARD_H - 4);
+			int tx = c[0] + CARD_H + 2;
+			int tw = w - CARD_H - 6;
+			g.text(font, Ui.fit(PackMixer.sourceName(id, entry.main()), tw), tx, c[1] + 9, Ui.WHITE, false);
+			// Not your pick but shown as used: it comes from a pack you have on in Main packs.
+			boolean enabled = on && PackMixer.explicitPick(entry.main()) == null && !id.equals(PackMixer.VANILLA) && !id.equals(PackMixer.OWN);
+			g.text(font, Ui.fit(enabled ? "On in Main packs" : on ? "In use" : "Click to use", tw), tx, c[1] + 20,
+					on ? Ui.ACCENT : Ui.DARK_GRAY, false);
 		}
 	}
 
-	private void drawInspector(GuiGraphicsExtractor g) {
-		int x = this.width - INSPECT_W + 6;
-		g.text(font, "INSPECTOR", x, TOP + 5, Ui.GOLD, true);
+	/** The big picture on top: the pack in use, or the one under the mouse. */
+	private void drawPicked(GuiGraphicsExtractor g) {
 		Entry entry = selected();
 		if (entry == null) {
 			return;
 		}
-		String sourceId = inspected(entry);
-		PackMixer.Source source = PackMixer.source(sourceId);
-		int size = Math.min(80, INSPECT_W - 12);
-		Ui.checker(g, x, TOP + 16, size, size, 8);
-		PackMixer.Img img = PackMixer.image(sourceId, entry.main());
-		Ui.picture(g, img, PackMixer.frameHeight(sourceId, entry.main(), img), x, TOP + 16, size);
-		int ty = TOP + 16 + size + 2;
-		g.text(font, Ui.fit(PackMixer.sourceName(sourceId, entry.main()), INSPECT_W - 12), x, ty, Ui.WHITE, false);
-		if (img != null) {
-			g.text(font, img.w + "x" + img.h + (sourceId.equals(PackMixer.VANILLA) ? " Minecraft's own" : ""), x, ty + 9,
-					Ui.DARK_GRAY, false);
-		}
-		if (entry.textures().size() > 1) {
-			g.text(font, "+" + (entry.textures().size() - 1) + " linked texture" + (entry.textures().size() > 2 ? "s" : ""),
-					x, TOP + 176, Ui.DARK_GRAY, false);
-		}
+		String id = hoverSource != null ? hoverSource : PackMixer.pick(entry.main());
+		int x = MAIN_X + 8;
+		int y = TOP + 8;
+		int size = preview();
+		Ui.checker(g, x, y, size, size, 8);
+		PackMixer.Img img = PackMixer.image(id, entry.main());
+		Ui.picture(g, img, PackMixer.frameHeight(id, entry.main(), img), x, y, size);
+		int tx = x + size + 8;
+		int tw = this.width - Ui.GAP - 8 - tx;
+		g.text(font, Ui.fit(entry.name(), tw), tx, y, Ui.WHITE, false);
+		int linked = entry.textures().size() - 1;
+		g.text(font, Ui.fit("From " + PackMixer.sourceName(id, entry.main()), tw), tx, y + 11, Ui.ACCENT, false);
+		g.text(font, (img == null ? "" : img.w + "x" + img.h) + (linked > 0 ? ", +" + linked + " linked" : ""),
+				tx, y + 22, Ui.DARK_GRAY, false);
 	}
 
 	/** Closing the window builds your changes, so you don't have to remember Apply. */
@@ -666,12 +708,10 @@ public class PackMixerScreen extends Screen {
 
 	public static void resetForTests() {
 		selectedName = null;
-		inspectSource = null;
 		UNDO.clear();
 	}
 
 	public static void select(String name) {
 		selectedName = name;
-		inspectSource = null;
 	}
 }

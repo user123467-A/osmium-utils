@@ -11,9 +11,12 @@ final class Features {
 		new statshud.StatsHudClient().onInitializeClient();
 		new damagepreview.DamagePreview().onInitializeClient();
 		new tabinfo.TabInfo().onInitializeClient();
+		new saturation.Saturation().onInitializeClient(); // before Data Inspector, so its tooltip rows come first
 		new datainspect.DataInspect().onInitializeClient();
 		new imagetext.ImageText().onInitializeClient();
 		new fpsping.FpsPing().onInitializeClient();
+		new coords.Coords().onInitializeClient();
+		new freelook.FreeLook().onInitializeClient();
 		// Development-only smoke test (see SmokeTest, which isn't in release jars).
 		if (System.getProperty("osmiumutils.smoketest") != null) {
 			try {

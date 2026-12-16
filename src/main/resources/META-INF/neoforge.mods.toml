@@ -18,6 +18,12 @@ config = "statshud.mixins.json"
 [[mixins]]
 config = "imagetext.mixins.json"
 
+[[mixins]]
+config = "freelook.mixins.json"
+
+[[mixins]]
+config = "saturation.mixins.json"
+
 [[dependencies.${id}]]
 modId = "minecraft"
 type = "required"

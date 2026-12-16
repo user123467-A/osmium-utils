@@ -18,27 +18,20 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Tweaks screen: a side bar of sections and the settings of the picked one. The
- * world stays visible (no blur) so you can watch held items, fire and the
- * crosshair change while you drag.
+ * Tweaks tab: one panel on the left with a strip of sections and the settings of the picked one. The
+ * world stays visible (no blur) so you can watch held items, fire and the crosshair change while you drag.
  */
 public class TweaksScreen extends Screen {
-	private static final int WHITE = 0xFFFFFFFF;
-	private static final int GRAY = 0xFFAAAAAA;
-	private static final int DARK_GRAY = 0xFF707070;
-	private static final int GOLD = 0xFFFFAA00;
-	private static final int GREEN = 0xFF55FF55;
-	private static final int SIDEBAR = 0xE0101010;
-	private static final int PANEL = 0xB0101010;
-	private static final int BUTTON = 0xFF3A3A3A;
-	private static final int BUTTON_HOVER = 0xFF5A5A5A;
-	private static final int BUTTON_ACTIVE = 0xFF2E6B2E;
-	private static final int BORDER = 0xFF707070;
-	private static final int SIDEBAR_W = 96;
+	private static final int WHITE = Ui.WHITE;
+	private static final int GRAY = Ui.GRAY;
+	private static final int DARK_GRAY = Ui.DARK_GRAY;
+	private static final int TOP = Ui.HEADER + Ui.GAP;
+	private static final int STRIP = 18;
+	private static final int ROW = 18;
 	private static final int CELL = 6;
 
 	public enum Section {
-		HELD("Held items"), SHIELD("Shield"), FIRE("Fire"), PARTICLES("Particles"), CROSSHAIR("Crosshair"), SWING("Swing");
+		HELD("Hands"), SHIELD("Shield"), FIRE("Fire"), PARTICLES("Particles"), CROSSHAIR("Crosshair"), SWING("Swing");
 
 		public final String title;
 
@@ -92,9 +85,9 @@ public class TweaksScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
-			s.box(g, x, y, w, h, active.getAsBoolean() ? BUTTON_ACTIVE : hovered ? BUTTON_HOVER : BUTTON);
+			Ui.box(g, x, y, w, h, active.getAsBoolean() ? Ui.BUTTON_ACTIVE : hovered ? Ui.BUTTON_HOVER : Ui.BUTTON);
 			String t = s.fit(text.get(), w - 4);
-			g.text(s.font, t, x + (w - s.font.width(t)) / 2, y + (h - 8) / 2, WHITE, true);
+			g.text(s.font, t, x + (w - s.font.width(t)) / 2, y + (h - 8) / 2, WHITE, false);
 		}
 
 		@Override
@@ -115,11 +108,11 @@ public class TweaksScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
-			g.text(s.font, text.get(), x, y, color, true);
+			g.text(s.font, text.get(), x, y, color, false);
 		}
 	}
 
-	/** A dark box with a check mark, then its label. */
+	/** A small slide switch, then its label. */
 	private static final class Check extends Control {
 		final String label;
 		final BooleanSupplier on;
@@ -134,11 +127,10 @@ public class TweaksScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
-			s.box(g, x, y + 1, 10, 10, hovered ? BUTTON_HOVER : 0xFF202020);
-			if (on.getAsBoolean()) {
-				g.fill(x + 2, y + 3, x + 8, y + 9, 0xFF55FF55);
-			}
-			g.text(s.font, s.fit(label, w - 14), x + 14, y + 2, on.getAsBoolean() ? WHITE : GRAY, true);
+			boolean is = on.getAsBoolean();
+			Ui.box(g, x, y + 1, 18, 9, is ? Ui.BUTTON_ACTIVE : hovered ? Ui.BUTTON_HOVER : Ui.BUTTON);
+			Ui.box(g, is ? x + 10 : x + 1, y + 2, 7, 7, is ? Ui.ACCENT : Ui.DARK_GRAY);
+			g.text(s.font, s.fit(label, w - 24), x + 23, y + 2, is ? WHITE : GRAY, false);
 		}
 
 		@Override
@@ -148,7 +140,7 @@ public class TweaksScreen extends Screen {
 		}
 	}
 
-	/** Label and value on top, a draggable bar below. */
+	/** A field you drag across to fill: label on the left, value on the right, both inside it. */
 	private static class Slider extends Control {
 		final String label;
 		final double min;
@@ -160,7 +152,12 @@ public class TweaksScreen extends Screen {
 
 		Slider(int x, int y, int w, String label, double min, double max, double step, DoubleSupplier get,
 				DoubleConsumer set, DoubleFunction<String> format) {
-			super(x, y, w, 20);
+			this(x, y, w, 15, label, min, max, step, get, set, format);
+		}
+
+		Slider(int x, int y, int w, int h, String label, double min, double max, double step, DoubleSupplier get,
+				DoubleConsumer set, DoubleFunction<String> format) {
+			super(x, y, w, h);
 			this.label = label;
 			this.min = min;
 			this.max = max;
@@ -172,15 +169,15 @@ public class TweaksScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
-			g.text(s.font, label, x, y, GRAY, true);
-			String value = format.apply(get.getAsDouble());
-			g.text(s.font, value, x + w - s.font.width(value), y, GREEN, true);
-			int barY = y + 13;
-			g.fill(x, barY, x + w, barY + 2, 0xFF404040);
+			Ui.box(g, x, y, w, h, hovered || s.dragging == this ? Ui.BUTTON_HOVER : Ui.BUTTON);
 			double t = (get.getAsDouble() - min) / (max - min);
-			int kx = x + (int) Math.round(Math.clamp(t, 0, 1) * (w - 1));
-			g.fill(x, barY, kx, barY + 2, 0xFF2E9B2E);
-			g.fill(kx - 2, barY - 3, kx + 3, barY + 5, hovered || s.dragging == this ? WHITE : 0xFFCCCCCC);
+			int kx = x + 1 + (int) Math.round(Math.clamp(t, 0, 1) * (w - 4));
+			g.fill(x + 1, y + 1, kx, y + h - 1, Ui.BUTTON_ACTIVE);
+			g.fill(kx, y + 1, kx + 2, y + h - 1, Ui.ACCENT);
+			int ty = y + (h - 8) / 2;
+			g.text(s.font, label, x + 5, ty, WHITE, false);
+			String value = format.apply(get.getAsDouble());
+			g.text(s.font, value, x + w - 4 - s.font.width(value), ty, WHITE, false);
 		}
 
 		@Override
@@ -189,45 +186,11 @@ public class TweaksScreen extends Screen {
 			drag(mx);
 		}
 
-		int barWidth() {
-			return w;
-		}
-
 		void drag(double mx) {
-			double t = Math.clamp((mx - x) / (barWidth() - 1), 0, 1);
+			double t = Math.clamp((mx - x) / (w - 1), 0, 1);
 			double v = min + t * (max - min);
 			v = Math.round(v / step) * step;
 			set.accept(Math.clamp(v, min, max));
-		}
-	}
-
-	/** One line high: the bar, then its value. */
-	private static final class MiniSlider extends Slider {
-		MiniSlider(int x, int y, int w, double min, double max, double step, DoubleSupplier get, DoubleConsumer set,
-				DoubleFunction<String> format) {
-			super(x, y, w, "", min, max, step, get, set, format);
-		}
-
-		@Override
-		boolean contains(double mx, double my) {
-			return mx >= x && mx < x + w && my >= y && my < y + 12;
-		}
-
-		@Override
-		int barWidth() {
-			return w - 30;
-		}
-
-		@Override
-		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
-			double v = get.getAsDouble();
-			int barY = y + 5;
-			int kx = x + (int) Math.round(Math.clamp((v - min) / (max - min), 0, 1) * (barWidth() - 1));
-			g.fill(x, barY, x + barWidth(), barY + 2, 0xFF404040);
-			g.fill(x, barY, kx, barY + 2, 0xFF2E9B2E);
-			g.fill(kx - 1, barY - 3, kx + 2, barY + 5, hovered || s.dragging == this ? WHITE : 0xFFCCCCCC);
-			String value = format.apply(v);
-			g.text(s.font, value, x + w - s.font.width(value), y + 2, Math.abs(v - 1) < 0.001 ? GRAY : GREEN, true);
 		}
 	}
 
@@ -236,31 +199,40 @@ public class TweaksScreen extends Screen {
 		final Tweaks.Crosshair shape;
 
 		ShapeBtn(int x, int y, Tweaks.Crosshair shape) {
-			super(x, y, 44, 34);
+			super(x, y, 28, 28);
 			this.shape = shape;
 		}
 
 		@Override
 		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
 			boolean on = Tweaks.crosshair() == shape;
-			s.box(g, x, y, w, h, on ? BUTTON_ACTIVE : hovered ? BUTTON_HOVER : 0xFF202020);
+			Ui.box(g, x, y, w, h, on ? Ui.BUTTON_ACTIVE : hovered ? Ui.BUTTON_HOVER : Ui.CELL_BG);
 			int cx = x + w / 2;
+			int cy = y + h / 2;
 			if (shape == Tweaks.Crosshair.VANILLA) {
-				g.fill(cx - 4, y + 11, cx + 5, y + 12, WHITE);
-				g.fill(cx, y + 7, cx + 1, y + 16, WHITE);
-			} else if (shape != Tweaks.Crosshair.HIDDEN) {
+				g.fill(cx - 4, cy, cx + 5, cy + 1, WHITE);
+				g.fill(cx, cy - 4, cx + 1, cy + 5, WHITE);
+			} else if (shape == Tweaks.Crosshair.HIDDEN) {
+				g.text(s.font, "off", cx - s.font.width("off") / 2, cy - 4, DARK_GRAY, false);
+			} else {
 				boolean[] p = Tweaks.pixels(shape);
 				int ox = cx - Tweaks.GRID / 2;
-				int oy = y + 4;
+				int oy = cy - Tweaks.GRID / 2;
+				boolean any = false;
 				for (int i = 0; i < p.length; i++) {
 					if (p[i]) {
+						any = true;
 						g.fill(ox + i % Tweaks.GRID, oy + i / Tweaks.GRID, ox + i % Tweaks.GRID + 1,
 								oy + i / Tweaks.GRID + 1, WHITE);
 					}
 				}
+				if (!any) {
+					g.text(s.font, "...", cx - s.font.width("...") / 2, cy - 4, GRAY, false); // nothing drawn yet
+				}
 			}
-			String t = s.fit(shape.label, w - 2);
-			g.text(s.font, t, cx - s.font.width(t) / 2, y + h - 10, on ? WHITE : GRAY, true);
+			if (hovered) {
+				s.tip = shape.label;
+			}
 		}
 
 		@Override
@@ -285,8 +257,8 @@ public class TweaksScreen extends Screen {
 
 		@Override
 		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
-			g.fill(x - 1, y - 1, x + w + 1, y + h + 1, BORDER);
-			g.fill(x, y, x + w, y + h, 0xFF181818);
+			g.fill(x - 1, y - 1, x + w + 1, y + h + 1, Ui.BORDER);
+			g.fill(x, y, x + w, y + h, 0xFF10161E);
 			boolean[] p = Tweaks.pixels(Tweaks.Crosshair.CUSTOM);
 			int color = 0xFF000000 | Tweaks.get().crosshairColor;
 			for (int i = 0; i < p.length; i++) {
@@ -295,11 +267,11 @@ public class TweaksScreen extends Screen {
 				if (p[i]) {
 					g.fill(cx, cy, cx + CELL, cy + CELL, color);
 				} else if ((i % Tweaks.GRID + i / Tweaks.GRID) % 2 == 0) {
-					g.fill(cx, cy, cx + CELL, cy + CELL, 0xFF222222);
+					g.fill(cx, cy, cx + CELL, cy + CELL, 0xFF18202B);
 				}
 			}
 			int mid = x + (Tweaks.GRID / 2) * CELL;
-			g.outline(mid, y + (Tweaks.GRID / 2) * CELL, CELL, CELL, 0x80FF5555);
+			g.outline(mid, y + (Tweaks.GRID / 2) * CELL, CELL, CELL, 0x807CC7F2);
 		}
 
 		@Override
@@ -329,6 +301,8 @@ public class TweaksScreen extends Screen {
 	private final List<Ui.Control> tabButtons = new ArrayList<>();
 	private Slider dragging;
 	private Grid grid;
+	/** Name of the shape under the mouse, drawn last. */
+	private String tip;
 	/** -1 = not painting, 0 = erasing, 1 = painting */
 	private int painting = -1;
 
@@ -350,16 +324,12 @@ public class TweaksScreen extends Screen {
 		return false;
 	}
 
-	private int panelRight() {
-		return Math.min(SIDEBAR_W + 250, this.width - 120);
+	/** Width of the panel; the world next to it stays free. */
+	private int panelW() {
+		return Math.min(290, this.width - 110);
 	}
 
 	// ------------------------------------------------------------------ layout
-
-	private void addTabs() {
-		// Tabs across the top, shared with Pack Mixer and Create.
-		Ui.tabs(tabButtons, 6, 3, Ui.Tab.TWEAKS);
-	}
 
 	@Override
 	protected void init() {
@@ -368,25 +338,36 @@ public class TweaksScreen extends Screen {
 		grid = null;
 		tabButtons.clear();
 		Ui.lastTab = Ui.Tab.TWEAKS;
-		addTabs();
-		int y = 40;
-		for (Section s : Section.values()) {
-			controls.add(new SideEntry(4, y, SIDEBAR_W - 8, s));
-			y += 24;
-		}
-		controls.add(new Btn(4, this.height - 40, SIDEBAR_W - 8, 15, () -> "Reset all tweaks", () -> false, () -> {
-			Tweaks.resetAll();
-			rebuildWidgets();
-		}));
-		controls.add(new Btn(4, this.height - 21, SIDEBAR_W - 8, 15, () -> "Close", () -> false, this::onClose));
+		Ui.tabs(tabButtons, this.width, Ui.Tab.TWEAKS);
 
-		int left = SIDEBAR_W + 8;
-		int w = panelRight() - left - 8;
-		int top = 40;
-		controls.add(new Btn(panelRight() - 46, 21, 40, 13, () -> "Reset", () -> false, () -> {
+		// The sections, spread over the width of the panel.
+		Section[] all = Section.values();
+		int free = panelW() - 8;
+		for (Section s : all) {
+			free -= font.width(s.title);
+		}
+		int x = Ui.GAP + 4;
+		for (int i = 0; i < all.length; i++) {
+			int w = font.width(all[i].title) + free / all.length;
+			controls.add(new SectionTab(x, TOP + 2, w, all[i]));
+			x += w;
+		}
+
+		int left = Ui.GAP + 8;
+		int w = panelW() - 16;
+		int by = this.height - Ui.GAP - 19;
+		int bw = (w - 8) / 3;
+		controls.add(new Btn(left, by, bw, 14, () -> "Reset " + section.title, () -> false, () -> {
 			resetSection();
 			rebuildWidgets();
 		}));
+		controls.add(new Btn(left + bw + 4, by, bw, 14, () -> "Reset all", () -> false, () -> {
+			Tweaks.resetAll();
+			rebuildWidgets();
+		}));
+		controls.add(new Btn(left + 2 * (bw + 4), by, w - 2 * (bw + 4), 14, () -> "Close", () -> false, this::onClose));
+
+		int top = TOP + STRIP + 6;
 		switch (section) {
 			case HELD -> layoutHeld(left, top, w);
 			case SHIELD -> layoutShield(left, top, w);
@@ -397,11 +378,11 @@ public class TweaksScreen extends Screen {
 		}
 	}
 
-	private final class SideEntry extends Control {
+	private final class SectionTab extends Control {
 		final Section s;
 
-		SideEntry(int x, int y, int w, Section s) {
-			super(x, y, w, 22);
+		SectionTab(int x, int y, int w, Section s) {
+			super(x, y, w, STRIP - 3);
 			this.s = s;
 		}
 
@@ -409,13 +390,14 @@ public class TweaksScreen extends Screen {
 		void draw(GuiGraphicsExtractor g, TweaksScreen screen, boolean hovered) {
 			boolean on = section == s;
 			if (on) {
-				g.fill(x, y, x + w, y + h, 0xFF1E4A1E);
-				g.fill(x, y, x + 2, y + h, 0xFF55FF55);
-			} else if (hovered) {
-				g.fill(x, y, x + w, y + h, 0x30FFFFFF);
+				Ui.box(g, x, y, w, h, Ui.BUTTON_ACTIVE);
 			}
-			g.text(font, s.title, x + 6, y + 3, on ? WHITE : 0xFFDDDDDD, true);
-			g.text(font, fit(summary(s), w - 8), x + 6, y + 12, changed(s) ? GREEN : DARK_GRAY, false);
+			int tw = font.width(s.title);
+			int tx = x + (w - tw) / 2;
+			g.text(font, s.title, tx, y + 4, on || hovered ? WHITE : GRAY, false);
+			if (changed(s)) {
+				g.fill(tx + tw + 1, y + 3, tx + tw + 3, y + 5, Ui.ACCENT); // something in it isn't normal
+			}
 		}
 
 		@Override
@@ -468,20 +450,20 @@ public class TweaksScreen extends Screen {
 		y += 12;
 		controls.add(new Slider(x, y, w, "Item size", 0.1, 2.5, 0.05, () -> h.size, v -> h.size = (float) v,
 				TweaksScreen::pct));
-		y += 22;
+		y += ROW;
 		int half = (w - 8) / 2;
 		controls.add(new Slider(x, y, half, "Left / right", -1, 1, 0.02, () -> h.x, v -> h.x = (float) v, TweaksScreen::num));
 		controls.add(new Slider(x + half + 8, y, half, "Turn X", -180, 180, 5, () -> h.rotX, v -> h.rotX = (float) v,
 				TweaksScreen::deg));
-		y += 22;
+		y += ROW;
 		controls.add(new Slider(x, y, half, "Down / up", -1, 1, 0.02, () -> h.y, v -> h.y = (float) v, TweaksScreen::num));
 		controls.add(new Slider(x + half + 8, y, half, "Turn Y", -180, 180, 5, () -> h.rotY, v -> h.rotY = (float) v,
 				TweaksScreen::deg));
-		y += 22;
+		y += ROW;
 		controls.add(new Slider(x, y, half, "Near / far", -1, 1, 0.02, () -> h.z, v -> h.z = (float) v, TweaksScreen::num));
 		controls.add(new Slider(x + half + 8, y, half, "Turn Z", -180, 180, 5, () -> h.rotZ, v -> h.rotZ = (float) v,
 				TweaksScreen::deg));
-		y += 26;
+		y += ROW + 2;
 		controls.add(new Btn(x, y, half, 15, () -> "Center", () -> false, () -> {
 			h.reset();
 			Tweaks.save();
@@ -506,9 +488,9 @@ public class TweaksScreen extends Screen {
 		Tweaks.Settings s = Tweaks.get();
 		controls.add(new Slider(x, y, w, "Lower shield", 0, 1, 0.05, () -> s.shieldLower, v -> s.shieldLower = (float) v,
 				v -> v == 0 ? "normal" : pct(v) + " lower"));
-		y += 28;
+		y += 22;
 		controls.add(new Check(x, y, w, "Side shield", () -> s.sideShield, () -> s.sideShield = !s.sideShield));
-		controls.add(new Label(x + 14, y + 13, () -> "Keeps it at the side, also when blocking", DARK_GRAY));
+		controls.add(new Label(x + 23, y + 13, () -> "Keeps it at the side, also when blocking", DARK_GRAY));
 	}
 
 	private void layoutFire(int x, int y, int w) {
@@ -517,7 +499,7 @@ public class TweaksScreen extends Screen {
 		Tweaks.Settings s = Tweaks.get();
 		controls.add(new Slider(x, y, w, "Lower fire", 0, 1, 0.05, () -> s.fireLower, v -> s.fireLower = (float) v,
 				v -> v == 0 ? "normal" : pct(v) + " lower"));
-		y += 28;
+		y += 22;
 		controls.add(new Check(x, y, w, "Hide fire completely", () -> s.hideFire, () -> s.hideFire = !s.hideFire));
 		y += 20;
 		controls.add(new Btn(x, y, 90, 15, () -> Tweaks.firePreview() ? "Burning..." : "Preview fire", Tweaks::firePreview,
@@ -526,36 +508,46 @@ public class TweaksScreen extends Screen {
 	}
 
 	private void layoutParticles(int x, int y, int w) {
-		controls.add(new Label(x, y, () -> "Hide particles or change their size", GRAY));
+		controls.add(new Label(x, y, () -> "Switch particles off or change their size", GRAY));
 		y += 12;
 		Tweaks.Settings s = Tweaks.get();
-		controls.add(new Slider(x, y, w, "Size of all particles", 0.1, 3, 0.05, () -> s.particleSize,
+		int half = (w - 4) / 2;
+		controls.add(new Slider(x, y, half, "All", 0.1, 3, 0.05, () -> s.particleSize,
 				v -> s.particleSize = (float) v, TweaksScreen::pct));
-		y += 22;
-		// Per kind: hide it, and its own size on top of the size of all.
-		int sizeW = w < 220 ? 66 : 84;
+		controls.add(new Slider(x + half + 4, y, w - half - 4, "Totem pop", 0, 1, 0.05, () -> s.totemSize, v -> s.totemSize = (float) v,
+				v -> v == 0 ? "hidden" : pct(v)));
+		y += ROW;
+		// Per kind: show it or not, and its own size on top of the size of all.
+		int sizeW = 84;
 		for (Tweaks.Particle p : Tweaks.Particle.values()) {
-			controls.add(new Check(x, y, w - sizeW - 4, p.label, () -> Tweaks.hidden(p),
+			controls.add(new Check(x, y, w - sizeW - 4, p.label, () -> !Tweaks.hidden(p),
 					() -> Tweaks.setHidden(p, !Tweaks.hidden(p))));
-			controls.add(new MiniSlider(x + w - sizeW, y, sizeW, 0.1, 3, 0.1, () -> Tweaks.size(p),
+			controls.add(new Slider(x + w - sizeW, y, sizeW, 11, "", 0.1, 3, 0.1, () -> Tweaks.size(p),
 					v -> Tweaks.setSize(p, (float) v), TweaksScreen::pct));
 			y += 13;
 		}
-		y += 3;
-		controls.add(new Slider(x, y, w, "Totem pop on screen", 0, 1, 0.05, () -> s.totemSize, v -> s.totemSize = (float) v,
-				v -> v == 0 ? "hidden" : pct(v)));
+	}
+
+	/** For tests: the middle of slider i of the open section. */
+	public int[] sliderForTests(int i) {
+		for (Control control : controls) {
+			if (control instanceof Slider && i-- == 0) {
+				return new int[] {control.x + control.w / 2, control.y + control.h / 2};
+			}
+		}
+		throw new IllegalArgumentException("no such slider");
 	}
 
 	private void layoutCrosshair(int x, int y, int w) {
 		controls.add(new Label(x, y, () -> "Pick a shape or draw your own", GRAY));
 		y += 14;
 		Tweaks.Crosshair[] all = Tweaks.Crosshair.values();
-		int perRow = Math.max(1, (w + 4) / 48);
+		int perRow = Math.max(1, (w + 2) / 30);
 		for (int i = 0; i < all.length; i++) {
-			controls.add(new ShapeBtn(x + (i % perRow) * 48, y + (i / perRow) * 38, all[i]));
+			controls.add(new ShapeBtn(x + (i % perRow) * 30, y + (i / perRow) * 30, all[i]));
 		}
-		y += (all.length + perRow - 1) / perRow * 38 + 2;
-		controls.add(new Label(x, y + 3, () -> "Colour", GRAY));
+		y += (all.length + perRow - 1) / perRow * 30 + 2;
+		controls.add(new Label(x, y + 3, () -> "Color", GRAY));
 		for (int i = 0; i < COLORS.length; i++) {
 			int rgb = COLORS[i];
 			controls.add(new Swatch(x + 40 + i * 15, y + 1, rgb));
@@ -571,7 +563,7 @@ public class TweaksScreen extends Screen {
 					() -> Tweaks.setCustom(new boolean[Tweaks.GRID * Tweaks.GRID])));
 			controls.add(new Btn(bx, y + 45, 60, 15, () -> "Mirror", () -> false, TweaksScreen::mirrorCustom));
 		} else if (Tweaks.crosshair() == Tweaks.Crosshair.VANILLA) {
-			controls.add(new Label(x, y, () -> "Colour does not apply to Vanilla", DARK_GRAY));
+			controls.add(new Label(x, y, () -> "Color does not apply to Vanilla", DARK_GRAY));
 		}
 	}
 
@@ -615,7 +607,7 @@ public class TweaksScreen extends Screen {
 		Tweaks.Settings s = Tweaks.get();
 		controls.add(new Slider(x, y, w, "Swing speed", 25, 300, 5, () -> s.swingSpeed, v -> s.swingSpeed = (int) v,
 				v -> (int) v + "%"));
-		y += 26;
+		y += 20;
 		int[] presets = {50, 75, 100, 150, 200};
 		int bw = (w - 4 * 4) / presets.length;
 		for (int i = 0; i < presets.length; i++) {
@@ -703,7 +695,7 @@ public class TweaksScreen extends Screen {
 		};
 	}
 
-	/** One gray line under each side bar entry saying what is set. */
+	/** What is set in a section, in a few words. */
 	private static String summary(Section section) {
 		Tweaks.Settings s = Tweaks.get();
 		return switch (section) {
@@ -817,33 +809,22 @@ public class TweaksScreen extends Screen {
 	/** No blur and only a light panel, so the world shows what each setting does. */
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		int right = panelRight();
-		g.fill(0, 0, SIDEBAR_W, this.height, SIDEBAR);
-		g.fill(SIDEBAR_W, 0, right, this.height, PANEL);
-		g.fill(SIDEBAR_W, 0, SIDEBAR_W + 1, this.height, 0xFF303030);
-		g.fill(right, 0, right + 1, this.height, 0xFF303030);
-		g.fill(0, 0, right, 18, 0xFF101010);
-		g.text(this.font, "Tweaks", 6, 23, GOLD, true);
-		g.text(this.font, section.title, SIDEBAR_W + 8, 23, GOLD, true);
-		g.text(this.font, "Live: no Apply needed", right + 6, 23, GREEN, true);
-		g.text(this.font, "Saved for next time", right + 6, 33, DARK_GRAY, true);
+		g.fill(0, 0, this.width, Ui.HEADER, Ui.PANEL);
+		Ui.panel(g, Ui.GAP, TOP, panelW(), this.height - Ui.GAP - TOP);
+		g.text(this.font, "Shows right away", Ui.GAP + panelW() + 8, TOP + 4, WHITE, true);
 		for (Ui.Control tab : tabButtons) {
 			tab.draw(g, tab.contains(mouseX, mouseY));
 		}
+		tip = null;
 		for (Control control : controls) {
 			control.draw(g, this, control.contains(mouseX, mouseY));
 		}
-	}
-
-	void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-		g.fill(x, y, x + w, y + h, BORDER);
-		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, color);
+		if (tip != null) {
+			Ui.tip(g, tip, mouseX, mouseY, this.width);
+		}
 	}
 
 	String fit(String text, int maxWidth) {
-		if (this.font.width(text) <= maxWidth) {
-			return text;
-		}
-		return this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - this.font.width("..."))) + "...";
+		return Ui.fit(text, maxWidth);
 	}
 }
