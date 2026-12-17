@@ -2,6 +2,10 @@
 
 The newest version comes first; the upload uses the notes under the first heading.
 
+## 1.9.0
+
+- Armor trims: pick the trim pattern and color you see on your own armor, per piece, or hide trims. Only on your screen; others see your real armor. Under Tweaks > Armor trims.
+
 ## 1.8.1
 
 - Packs & Tweaks has its old look back.

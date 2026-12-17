@@ -84,6 +84,7 @@ stonecutter parameters {
         swap(pre261, "super.extractRenderState(", "super.render(")
         swap(pre261, "void extractBackground(", "void renderBackground(")
         swap(pre261, "super.extractBackground(", "super.renderBackground(")
+        swap(pre261, "InventoryScreen.extractEntityInInventoryFollowsMouse(", "InventoryScreen.renderEntityInInventoryFollowsMouse(")
         swap(pre261, "\"extractSlot\"", "\"renderSlot\"")
         swap(pre261, "\"extractCrosshair\"", "\"renderCrosshair\"")
         swapRegex(pre261, "sendOverlayMessage\\((.*)\\);", "displayClientMessage(\$1, true);")
@@ -147,6 +148,7 @@ stonecutter parameters {
         // Before 1.21.2 (1.21 and 1.21.1).
         val pre1212 = current.parsed < "1.21.2"
         swap(pre1212, "weapon.getDamageSource(player)", "player.damageSources().playerAttack(player)")
+        swap(pre1212, "net.minecraft.world.item.equipment.trim.", "net.minecraft.world.item.armortrim.")
         swap(pre1212, "EquipmentSlot.VALUES", "EquipmentSlot.values()")
         swapRegex(pre1212, "\\bItemUseAnimation\\b", "UseAnim")
         swap(pre1212, "lookupOrThrow(Registries.ENCHANTMENT)", "registryOrThrow(Registries.ENCHANTMENT)")

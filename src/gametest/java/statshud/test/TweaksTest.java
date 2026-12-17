@@ -15,9 +15,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.TerrainParticle;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -50,6 +54,7 @@ public class TweaksTest implements FabricClientGameTest {
 			crosshair(context);
 			saving(context);
 			looks(context, world);
+			trims(context, world);
 			screens(context);
 		} finally {
 			context.runOnClient(mc -> Tweaks.resetAll());
@@ -434,6 +439,126 @@ public class TweaksTest implements FabricClientGameTest {
 		context.takeScreenshot("tweaks-totem-small");
 		context.runOnClient(mc -> Tweaks.get().totemSize = 1f);
 		context.waitTicks(40);
+	}
+
+	// ---------------------------------------------------------------- armor trims
+
+	/** Picks trims with the mouse, then compares what is drawn with the real items on the client and the server. */
+	private static void trims(ClientGameTestContext context, TestSingleplayerContext world) {
+		String rib = "[trim={pattern:\"minecraft:rib\",material:\"minecraft:redstone\"}]";
+		world.getServer().runCommand("item replace entity @p armor.head with iron_helmet");
+		world.getServer().runCommand("item replace entity @p armor.chest with iron_chestplate" + rib);
+		world.getServer().runCommand("item replace entity @p armor.legs with iron_leggings");
+		world.getServer().runCommand("item replace entity @p armor.feet with iron_boots" + rib);
+		world.getServer().runCommand("summon zombie 0.5 -60 4.5 {NoAI:1b,Silent:1b,equipment:{chest:{id:iron_chestplate}}}");
+		context.waitTicks(10);
+		expectTrims(context, "untouched", "none", "rib redstone", "none", "rib redstone");
+
+		context.runOnClient(mc -> TweaksScreen.section = TweaksScreen.Section.TRIMS);
+		context.setScreen(TweaksScreen::new);
+		context.waitTicks(3);
+		int w = context.computeOnClient(mc -> Math.min(96 + 250, mc.getWindow().getGuiScaledWidth() - 120)) - 8 - 104;
+		int piece = (w - 16) / 5 + 4;
+		int third = (w - 8) / 3 + 4;
+		int patterns = 93; // top row of the pattern buttons, sorted as the game lists them
+		// All pieces: the first pattern.
+		click(context, 110, patterns + 5);
+		String first = context.computeOnClient(mc -> Tweaks.trim(EquipmentSlot.HEAD).pattern.replace("minecraft:", "") + " gold");
+		expectTrims(context, "first pattern on all", first, first, first, first);
+		// Legs: the second pattern. Boots: no trim. Head: back to the real one.
+		click(context, 110 + 3 * piece, 60);
+		click(context, 110 + third, patterns + 5);
+		String second = context.computeOnClient(mc -> Tweaks.trim(EquipmentSlot.LEGS).pattern.replace("minecraft:", "") + " gold");
+		click(context, 110 + 4 * piece, 60);
+		click(context, 110 + w / 2, 80);
+		click(context, 110 + piece, 60);
+		click(context, 110, 80);
+		expectTrims(context, "own pick per piece", "none", first, second, "none");
+		if (first.equals(second)) {
+			throw new AssertionError("FAILED: both pattern buttons gave " + first);
+		}
+		// A color on the untrimmed helmet, with the first swatch: it needs a pattern to show.
+		click(context, 110, patterns + 6 * 16 + 4 + 5);
+		String material = context.computeOnClient(mc -> Tweaks.trim(EquipmentSlot.HEAD).material.replace("minecraft:", ""));
+		expectTrims(context, "color", first.replace("gold", material), first, second, "none");
+		context.takeScreenshot("tweaks-trims-screen");
+		context.setScreen(() -> null);
+
+		// Saved and read back.
+		context.runOnClient(mc -> {
+			Tweaks.get().trims.clear();
+			Tweaks.load();
+		});
+		expectTrims(context, "read back", first.replace("gold", material), first, second, "none");
+
+		// The real items and the zombie next to you stay as they were.
+		String real = world.getServer().computeOnServer(server -> worn(server.getPlayerList().getPlayers().get(0)));
+		String client = context.computeOnClient(mc -> worn(mc.player));
+		String zombie = context.computeOnClient(mc -> {
+			for (var entity : mc.level.entitiesForRendering()) {
+				if (entity instanceof net.minecraft.world.entity.monster.zombie.Zombie z) {
+					return trimOf(((HumanoidRenderState) mc.getEntityRenderDispatcher().getRenderer(z).createRenderState(z, 1f)).chestEquipment);
+				}
+			}
+			return "no zombie";
+		});
+		String expected = "none, rib redstone, none, rib redstone";
+		if (!real.equals(expected) || !client.equals(expected) || !zombie.equals("none")) {
+			throw new AssertionError("FAILED: only the look may change (server " + real + "; client " + client + "; zombie " + zombie + ")");
+		}
+
+		context.runOnClient(mc -> {
+			System.getProperties().put("osmium.tweaks.owner", "another mod");
+		});
+		expectTrims(context, "other mod applies the tweaks", "none", "rib redstone", "none", "rib redstone");
+		context.runOnClient(mc -> Tweaks.claim());
+
+		world.getServer().runCommand("kill @e[type=zombie]");
+		context.runOnClient(mc -> {
+			for (EquipmentSlot slot : Tweaks.ARMOR) {
+				Tweaks.trim(slot).pattern = "minecraft:silence";
+				Tweaks.trim(slot).material = "minecraft:gold";
+			}
+			mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+		});
+		context.waitTicks(60); // the zombie and the advancement pop-ups are gone
+		context.setScreen(TweaksScreen::new);
+		context.waitTicks(3);
+		context.takeScreenshot("tweaks-trims-silence");
+		context.setScreen(() -> null);
+		context.waitTicks(5);
+		context.takeScreenshot("tweaks-trims-third-person");
+		context.runOnClient(mc -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			Tweaks.resetAll();
+		});
+		expectTrims(context, "reset", "none", "rib redstone", "none", "rib redstone");
+		System.out.println("[TweaksTest] PASS: armor trims show only on your own armor, only on your screen");
+	}
+
+	/** Checks the trims your armor is drawn with, head to feet. */
+	private static void expectTrims(ClientGameTestContext context, String when, String... expected) {
+		String drawn = context.computeOnClient(mc -> {
+			HumanoidRenderState state = (HumanoidRenderState) mc.getEntityRenderDispatcher().getRenderer(mc.player).createRenderState(mc.player, 1f);
+			return String.join(", ", trimOf(state.headEquipment), trimOf(state.chestEquipment), trimOf(state.legsEquipment),
+					trimOf(state.feetEquipment));
+		});
+		if (!drawn.equals(String.join(", ", expected))) {
+			throw new AssertionError("FAILED: trims, " + when + ": drawn " + drawn + ", expected " + String.join(", ", expected));
+		}
+	}
+
+	private static String worn(LivingEntity entity) {
+		return String.join(", ", Tweaks.ARMOR.stream().map(slot -> trimOf(entity.getItemBySlot(slot))).toList());
+	}
+
+	private static String trimOf(ItemStack stack) {
+		var trim = stack.get(DataComponents.TRIM);
+		return trim == null ? "none" : (trim.pattern().getRegisteredName() + " " + trim.material().getRegisteredName()).replace("minecraft:", "");
+	}
+
+	private static void click(ClientGameTestContext context, int x, int y) {
+		drag(context, x, y, x);
 	}
 
 	// ---------------------------------------------------------------- screens

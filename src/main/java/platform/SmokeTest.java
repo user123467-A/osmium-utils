@@ -57,6 +57,21 @@ public final class SmokeTest {
 			statshud.TweaksScreen.section = statshud.TweaksScreen.Section.PARTICLES;
 			open(statshud.Ui.open(statshud.Ui.Tab.TWEAKS));
 		});
+		// Iron armor with the Silence trim in gold, and in diamond on the legs; the boots' real trim is hidden.
+		step("tweaks-trims", () -> {
+			for (String piece : new String[] {"head iron_helmet", "chest iron_chestplate", "legs iron_leggings", "feet iron_boots"}) {
+				command("item replace entity @a armor." + piece.replace(" ", " with "));
+			}
+			command("item replace entity @a armor.feet with iron_boots[trim={pattern:\"minecraft:rib\",material:\"minecraft:redstone\"}]");
+			statshud.Tweaks.resetAll();
+			for (var slot : statshud.Tweaks.ARMOR) {
+				statshud.Tweaks.trim(slot).pattern = "minecraft:silence";
+			}
+			statshud.Tweaks.trim(net.minecraft.world.entity.EquipmentSlot.LEGS).material = "minecraft:diamond";
+			statshud.Tweaks.trim(net.minecraft.world.entity.EquipmentSlot.FEET).pattern = statshud.Tweaks.NO_TRIM;
+			statshud.TweaksScreen.section = statshud.TweaksScreen.Section.TRIMS;
+			open(statshud.Ui.open(statshud.Ui.Tab.TWEAKS));
+		});
 		step("texture-editor", () -> open(statshud.Ui.open(statshud.Ui.Tab.CREATE)));
 		step("damage-preview-settings", () -> menu("Damage Preview|Settings"));
 		step("tab-info-settings", () -> menu("Tab Info|Settings"));

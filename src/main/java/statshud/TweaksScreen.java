@@ -12,10 +12,20 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /**
  * Tweaks screen: a side bar of sections and the settings of the picked one. The
@@ -38,7 +48,8 @@ public class TweaksScreen extends Screen {
 	private static final int CELL = 6;
 
 	public enum Section {
-		HELD("Held items"), SHIELD("Shield"), FIRE("Fire"), PARTICLES("Particles"), CROSSHAIR("Crosshair"), SWING("Swing");
+		HELD("Held items"), SHIELD("Shield"), FIRE("Fire"), PARTICLES("Particles"), CROSSHAIR("Crosshair"), SWING("Swing"),
+		TRIMS("Armor trims");
 
 		public final String title;
 
@@ -54,6 +65,11 @@ public class TweaksScreen extends Screen {
 
 	public static Section section = Section.HELD;
 	private static Target target = Target.MAIN;
+
+	private static final int TRIMS_PER_PAGE = 18;
+	/** The armor piece whose trim is being picked, null = all four. */
+	private static EquipmentSlot trimSlot;
+	private static int trimPage;
 
 	private abstract static class Control {
 		final int x;
@@ -370,9 +386,10 @@ public class TweaksScreen extends Screen {
 		Ui.lastTab = Ui.Tab.TWEAKS;
 		addTabs();
 		int y = 40;
+		int step = Math.min(24, (this.height - 44 - y) / Section.values().length); // closer together in a small window
 		for (Section s : Section.values()) {
 			controls.add(new SideEntry(4, y, SIDEBAR_W - 8, s));
-			y += 24;
+			y += step;
 		}
 		controls.add(new Btn(4, this.height - 40, SIDEBAR_W - 8, 15, () -> "Reset all tweaks", () -> false, () -> {
 			Tweaks.resetAll();
@@ -394,6 +411,7 @@ public class TweaksScreen extends Screen {
 			case PARTICLES -> layoutParticles(left, top, w);
 			case CROSSHAIR -> layoutCrosshair(left, top, w);
 			case SWING -> layoutSwing(left, top, w);
+			case TRIMS -> layoutTrims(left, top, w);
 		}
 	}
 
@@ -558,7 +576,10 @@ public class TweaksScreen extends Screen {
 		controls.add(new Label(x, y + 3, () -> "Colour", GRAY));
 		for (int i = 0; i < COLORS.length; i++) {
 			int rgb = COLORS[i];
-			controls.add(new Swatch(x + 40 + i * 15, y + 1, rgb));
+			controls.add(new Swatch(x + 40 + i * 15, y + 1, rgb, () -> Tweaks.get().crosshairColor == rgb, () -> {
+				Tweaks.get().crosshairColor = rgb;
+				Tweaks.save();
+			}));
 		}
 		y += 18;
 		if (Tweaks.crosshair() == Tweaks.Crosshair.CUSTOM) {
@@ -589,23 +610,26 @@ public class TweaksScreen extends Screen {
 
 	private static final class Swatch extends Control {
 		final int rgb;
+		final BooleanSupplier picked;
+		final Runnable pick;
 
-		Swatch(int x, int y, int rgb) {
+		Swatch(int x, int y, int rgb, BooleanSupplier picked, Runnable pick) {
 			super(x, y, 12, 12);
 			this.rgb = rgb;
+			this.picked = picked;
+			this.pick = pick;
 		}
 
 		@Override
 		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
-			boolean on = Tweaks.get().crosshairColor == rgb;
+			boolean on = picked.getAsBoolean();
 			g.fill(x - 1, y - 1, x + w + 1, y + h + 1, on ? WHITE : hovered ? GRAY : 0xFF000000);
 			g.fill(x, y, x + w, y + h, 0xFF000000 | rgb);
 		}
 
 		@Override
 		void click(TweaksScreen s, double mx, double my, int button) {
-			Tweaks.get().crosshairColor = rgb;
-			Tweaks.save();
+			pick.run();
 		}
 	}
 
@@ -638,6 +662,126 @@ public class TweaksScreen extends Screen {
 		if (mc.player != null) {
 			ItemStack stack = mc.player.getMainHandItem();
 			mc.player.swing(InteractionHand.MAIN_HAND, stack.getAttackAnimation(), false);
+		}
+	}
+
+	private void layoutTrims(int x, int y, int w) {
+		controls.add(new Label(x, y, () -> "The trims you see on your own armor", GRAY));
+		y += 13;
+		String[] names = {"All", "Head", "Chest", "Legs", "Feet"};
+		int bw = (w - 4 * 4) / names.length;
+		for (int i = 0; i < names.length; i++) {
+			String name = names[i];
+			EquipmentSlot slot = i == 0 ? null : Tweaks.ARMOR.get(i - 1);
+			controls.add(new Btn(x + i * (bw + 4), y, bw, 15, () -> name, () -> trimSlot == slot, () -> trimSlot = slot));
+		}
+		y += 22;
+		int half = (w - 4) / 2;
+		controls.add(new Btn(x, y, half, 14, () -> "Real trim", () -> patternPicked(Tweaks.REAL_TRIM),
+				() -> pickPattern(Tweaks.REAL_TRIM)));
+		controls.add(new Btn(x + half + 4, y, w - half - 4, 14, () -> "No trim", () -> patternPicked(Tweaks.NO_TRIM),
+				() -> pickPattern(Tweaks.NO_TRIM)));
+		y += 18;
+		List<Holder.Reference<TrimPattern>> patterns = Tweaks.trimParts(Registries.TRIM_PATTERN);
+		int pages = Math.max(1, (patterns.size() + TRIMS_PER_PAGE - 1) / TRIMS_PER_PAGE);
+		trimPage = Math.min(trimPage, pages - 1);
+		int first = trimPage * TRIMS_PER_PAGE;
+		int shown = Math.min(TRIMS_PER_PAGE, patterns.size() - first);
+		int third = (w - 8) / 3;
+		for (int i = 0; i < shown; i++) {
+			String id = patterns.get(first + i).getRegisteredName();
+			controls.add(new Btn(x + i % 3 * (third + 4), y + i / 3 * 16, third, 14, () -> trimName(id), () -> patternPicked(id),
+					() -> pickPattern(id)));
+		}
+		y += (shown + 2) / 3 * 16 + 4;
+		if (pages > 1) { // only with a data pack that adds patterns
+			controls.add(new Btn(x, y, w, 14, () -> "More patterns (" + (trimPage + 1) + "/" + pages + ")", () -> false, () -> {
+				trimPage = (trimPage + 1) % pages;
+				rebuildWidgets();
+			}));
+			y += 18;
+		}
+		List<Holder.Reference<TrimMaterial>> materials = Tweaks.trimParts(Registries.TRIM_MATERIAL);
+		int perRow = Math.max(1, (w + 3) / 15);
+		for (int i = 0; i < materials.size(); i++) {
+			String id = materials.get(i).getRegisteredName();
+			TextColor color = materials.get(i).value().description().getStyle().getColor();
+			controls.add(new Swatch(x + 1 + i % perRow * 15, y + i / perRow * 15, color == null ? 0xAAAAAA : color.getValue(),
+					() -> materialPicked(id), () -> pickMaterial(id)));
+		}
+		y += (materials.size() + perRow - 1) / perRow * 15 + 3;
+		controls.add(new Label(x, y, () -> fit(pickedTrim(), w), DARK_GRAY));
+	}
+
+	private static List<EquipmentSlot> trimSlots() {
+		return trimSlot == null ? Tweaks.ARMOR : List.of(trimSlot);
+	}
+
+	private static boolean patternPicked(String id) {
+		return trimSlots().stream().allMatch(slot -> Tweaks.trim(slot).pattern.equals(id));
+	}
+
+	private static boolean materialPicked(String id) {
+		return trimSlots().stream().allMatch(slot -> Tweaks.trim(slot).material.equals(id));
+	}
+
+	private static void pickPattern(String id) {
+		trimSlots().forEach(slot -> Tweaks.trim(slot).pattern = id);
+		Tweaks.save();
+	}
+
+	/** Pieces without a picked pattern get the one they really have, or the first, so the color shows. */
+	private static void pickMaterial(String id) {
+		for (EquipmentSlot slot : trimSlots()) {
+			Tweaks.Trim trim = Tweaks.trim(slot);
+			trim.material = id;
+			if (trim.pattern.equals(Tweaks.REAL_TRIM) || trim.pattern.equals(Tweaks.NO_TRIM)) {
+				Minecraft mc = Minecraft.getInstance();
+				ArmorTrim real = mc.player == null ? null : mc.player.getItemBySlot(slot).get(DataComponents.TRIM);
+				trim.pattern = real != null ? real.pattern().getRegisteredName()
+						: Tweaks.trimParts(Registries.TRIM_PATTERN).get(0).getRegisteredName();
+			}
+		}
+		Tweaks.save();
+	}
+
+	/** "Silence, Gold" for what is picked right now. */
+	private static String pickedTrim() {
+		Tweaks.Trim trim = Tweaks.trim(trimSlots().get(0));
+		if (!patternPicked(trim.pattern) || !materialPicked(trim.material)) {
+			return "Different per piece";
+		}
+		return switch (trim.pattern) {
+			case Tweaks.REAL_TRIM -> "As it really is";
+			case Tweaks.NO_TRIM -> "Trims hidden";
+			default -> trimName(trim.pattern) + ", " + trimName(trim.material);
+		};
+	}
+
+	/** "minecraft:wayfinder" -> "Wayfinder" */
+	private static String trimName(String id) {
+		String name = id.substring(Math.max(id.indexOf(':'), id.lastIndexOf('/')) + 1).replace('_', ' ');
+		return name.isEmpty() ? id : name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+	}
+
+	/** You in your armor next to the panel, since you can't see yourself in first person. */
+	private void drawWearer(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) {
+			return;
+		}
+		int x0 = panelRight() + 6;
+		int x1 = this.width - 6;
+		int y0 = 46;
+		int y1 = this.height - 20;
+		int size = Math.min((y1 - y0) * 2 / 5, (x1 - x0) * 3 / 5);
+		//? if >=26.4 {
+		/*net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(g, x0, y0, x1, y1, size, 0.0625f, mc.player);
+		*///?} else {
+		InventoryScreen.extractEntityInInventoryFollowsMouse(g, x0, y0, x1, y1, size, 0.0625f, mouseX, mouseY, mc.player);
+		//?}
+		if (Tweaks.ARMOR.stream().noneMatch(slot -> mc.player.getItemBySlot(slot).is(ItemTags.TRIMMABLE_ARMOR))) {
+			g.centeredText(this.font, "Put on armor to see it", (x0 + x1) / 2, y1 + 4, GRAY);
 		}
 	}
 
@@ -686,6 +830,7 @@ public class TweaksScreen extends Screen {
 				s.crosshairColor = d.crosshairColor;
 			}
 			case SWING -> s.swingSpeed = d.swingSpeed;
+			case TRIMS -> s.trims.clear();
 		}
 		Tweaks.save();
 	}
@@ -700,6 +845,7 @@ public class TweaksScreen extends Screen {
 			case SHIELD, FIRE, SWING -> "Normal";
 			case PARTICLES -> "All showing";
 			case CROSSHAIR -> "Vanilla";
+			case TRIMS -> "Real";
 		};
 	}
 
@@ -747,6 +893,10 @@ public class TweaksScreen extends Screen {
 			}
 			case CROSSHAIR -> Tweaks.crosshair().label;
 			case SWING -> s.swingSpeed == 100 ? "Normal" : s.swingSpeed + "%";
+			case TRIMS -> {
+				long changed = s.trims.values().stream().filter(t -> !t.pattern.equals(Tweaks.REAL_TRIM)).count();
+				yield changed == 0 ? "Real" : changed + (changed == 1 ? " piece" : " pieces");
+			}
 		};
 	}
 
@@ -832,6 +982,9 @@ public class TweaksScreen extends Screen {
 		}
 		for (Control control : controls) {
 			control.draw(g, this, control.contains(mouseX, mouseY));
+		}
+		if (section == Section.TRIMS) {
+			drawWearer(g, mouseX, mouseY);
 		}
 	}
 

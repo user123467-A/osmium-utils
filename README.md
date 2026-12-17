@@ -60,7 +60,7 @@ There's also a viewer for the entity you look at.
 ![Pack mixer](docs/packmixer.png)
 ![Pixel editor](docs/create.png)
 
-**Tweaks** (`/tweaks`). Smaller held items, lower fire, custom crosshair, hidden particles and more.
+**Tweaks** (`/tweaks`). Smaller held items, lower fire, custom crosshair, hidden particles, armor trims only you see and more.
 
 ![Tweaks](docs/tweaks.png)
 

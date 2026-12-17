@@ -8,23 +8,35 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
+import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /**
  * Client-side look tweaks: held item size and position, shield height, swing speed,
- * fire overlay, particles, totem pop and crosshair. They only change what you see,
+ * fire overlay, particles, totem pop, crosshair and armor trims. They only change what you see,
  * take effect immediately, and are saved to config/statshud-tweaks.json.
  */
 public final class Tweaks {
@@ -86,6 +98,19 @@ public final class Tweaks {
 		}
 	}
 
+	/** The trim shown on one armor piece instead of its real one. */
+	public static final class Trim {
+		/** Trim pattern id, REAL_TRIM or NO_TRIM. */
+		public String pattern = REAL_TRIM;
+		/** Trim material id. */
+		public String material = "minecraft:gold";
+	}
+
+	public static final String REAL_TRIM = "";
+	public static final String NO_TRIM = "none";
+	public static final List<EquipmentSlot> ARMOR = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
+			EquipmentSlot.FEET);
+
 	/** Everything that is saved. Field names are the JSON keys. */
 	public static final class Settings {
 		public Held mainHand = new Held();
@@ -115,6 +140,9 @@ public final class Tweaks {
 
 		/** Visual swing speed in percent (100 = normal). */
 		public int swingSpeed = 100;
+
+		/** Armor slot name -> the trim shown on it; not listed = its real trim. */
+		public Map<String, Trim> trims = new LinkedHashMap<>();
 	}
 
 	private static Settings settings = new Settings();
@@ -205,6 +233,52 @@ public final class Tweaks {
 			return vanilla;
 		}
 		return Math.max(1, Math.round(vanilla * 100f / speed));
+	}
+
+	// ------------------------------------------------------------------ armor trims
+
+	/** The picked trim of an armor slot, to change it. */
+	public static Trim trim(EquipmentSlot slot) {
+		return get().trims.computeIfAbsent(slot.getName(), name -> new Trim());
+	}
+
+	/** Every trim pattern or material of the world you're in, including those of a server's data packs. */
+	public static <T> List<Holder.Reference<T>> trimParts(ResourceKey<Registry<T>> registry) {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.level == null ? List.of()
+				: mc.level.registryAccess().lookup(registry).map(all -> all.listElements().toList()).orElse(List.of());
+	}
+
+	private static <T> Holder<T> trimPart(ResourceKey<Registry<T>> registry, String id) {
+		for (Holder.Reference<T> part : trimParts(registry)) {
+			if (part.getRegisteredName().equals(id)) {
+				return part;
+			}
+		}
+		return null;
+	}
+
+	/** The armor to draw: your own gets its picked trim, on a copy, so the real item (and what others see) stays as it is. */
+	public static ItemStack withTrim(LivingEntity wearer, EquipmentSlot slot, ItemStack stack) {
+		if (wearer != Minecraft.getInstance().player || !active() || !stack.is(ItemTags.TRIMMABLE_ARMOR)) {
+			return stack;
+		}
+		Trim trim = get().trims.get(slot.getName());
+		if (trim == null || REAL_TRIM.equals(trim.pattern)) {
+			return stack;
+		}
+		ItemStack shown = stack.copy();
+		if (NO_TRIM.equals(trim.pattern)) {
+			shown.remove(DataComponents.TRIM);
+			return shown;
+		}
+		Holder<TrimPattern> pattern = trimPart(Registries.TRIM_PATTERN, trim.pattern);
+		Holder<TrimMaterial> material = trimPart(Registries.TRIM_MATERIAL, trim.material);
+		if (pattern == null || material == null) {
+			return stack; // this server or version doesn't have it
+		}
+		shown.set(DataComponents.TRIM, new ArmorTrim(material, pattern));
+		return shown;
 	}
 
 	// ------------------------------------------------------------------ particles
@@ -394,6 +468,9 @@ public final class Tweaks {
 				}
 				if (read.particleSizes == null) {
 					read.particleSizes = new LinkedHashMap<>();
+				}
+				if (read.trims == null) {
+					read.trims = new LinkedHashMap<>();
 				}
 				if (read.customCrosshair == null) {
 					read.customCrosshair = "";
