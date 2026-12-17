@@ -1,4 +1,4 @@
-package fpsping;
+package osmiumutils.common;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -19,15 +19,15 @@ import net.minecraft.network.chat.Component;
 /**
  * Buttons that set a key right on the screen they're on: click one, press a key (Esc for none). The same keys as in
  * Controls. A feature's keys are found by their name there ("Feature: what it does"). The screen hands its clicks and
- * key presses to {@link #click} and {@link #press} first. Each feature has its own copy of this class.
+ * key presses to {@link #click} and {@link #press} first.
  */
-final class KeyButtons {
+public final class KeyButtons {
 	private final Map<Button, KeyMapping> buttons = new LinkedHashMap<>();
 	private final Map<Button, String> before = new LinkedHashMap<>();
 	private KeyMapping waiting;
 
 	/** Every key of this feature, the first one being its main key. */
-	static List<KeyMapping> of(String feature) {
+	public static List<KeyMapping> of(String feature) {
 		List<KeyMapping> out = new ArrayList<>();
 		for (KeyMapping key : Minecraft.getInstance().options.keyMappings) {
 			if (name(key).startsWith(feature + ": ")) {
@@ -38,35 +38,35 @@ final class KeyButtons {
 	}
 
 	/** "Feature: what it does" */
-	static String name(KeyMapping key) {
+	public static String name(KeyMapping key) {
 		return Component.translatable(key.getName()).getString();
 	}
 
 	/** What the key does, like "on/off". */
-	static String does(KeyMapping key) {
+	public static String does(KeyMapping key) {
 		String name = name(key);
 		return name.substring(name.indexOf(": ") < 0 ? 0 : name.indexOf(": ") + 2);
 	}
 
 	/** Forgets the buttons of the last layout; call it first in init(). */
-	void clear() {
+	public void clear() {
 		buttons.clear();
 		before.clear();
 		waiting = null;
 	}
 
 	/** A wide button reading "Key (on/off): H". */
-	Button add(KeyMapping key, int x, int y, int w, int h) {
+	public Button add(KeyMapping key, int x, int y, int w, int h) {
 		return add(key, "Key (" + does(key) + "): ", x, y, w, h);
 	}
 
 	/** A narrow button reading "On/off key: H". */
-	Button addShort(KeyMapping key, int x, int y, int w, int h) {
+	public Button addShort(KeyMapping key, int x, int y, int w, int h) {
 		String does = does(key);
 		return add(key, does.substring(0, 1).toUpperCase(Locale.ROOT) + does.substring(1) + " key: ", x, y, w, h);
 	}
 
-	Button add(KeyMapping key, String text, int x, int y, int w, int h) {
+	public Button add(KeyMapping key, String text, int x, int y, int w, int h) {
 		Button button = Button.builder(Component.empty(), b -> {
 			waiting = key;
 			refresh();
@@ -103,7 +103,7 @@ final class KeyButtons {
 	}
 
 	/** True if a button was waiting for this key and took it. */
-	boolean press(KeyEvent event) {
+	public boolean press(KeyEvent event) {
 		if (waiting == null) {
 			return false;
 		}
@@ -117,7 +117,7 @@ final class KeyButtons {
 	}
 
 	/** True if a button was waiting and took this mouse button. A left click stops waiting and then works as usual. */
-	boolean click(MouseButtonEvent event) {
+	public boolean click(MouseButtonEvent event) {
 		if (waiting == null) {
 			return false;
 		}

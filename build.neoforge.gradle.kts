@@ -78,29 +78,85 @@ tasks {
 
     withType<Jar> {
         from(rootProject.file("LICENSE"))
-        exclude("platform/SmokeTest*")
-    }
-
-    register<Copy>("buildAndCollect") {
-        group = "build"
-        description = "Builds the mod jar and copies it to build/libs/{mod version}/ at the root"
-        from(jar.flatMap { it.archiveFile })
-        into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
+        if (name != "smokeJar") exclude("platform/SmokeTest*")
     }
 }
 
-// Modrinth upload: `./gradlew modrinth` uploads every version and loader (`"<node>:modrinth"` for one).
+// Test runs make no sound: OpenAL gets no output device.
+tasks.withType<JavaExec>().configureEach { environment("ALSOFT_DRIVERS", "null") }
+
+// The jar for all 1.21.x or 26.x versions that this one ends up in (bundle.gradle.kts).
+val modVersion = sc.properties["mod.version"]
+val bundleLabel = if (sc.current.parsed >= "26.1") "26.x" else "1.21.x"
+val bundleTask = ":bundleNeoforge" + bundleLabel.removeSuffix(".x").replace(".", "")
+val bundleJar = rootProject.layout.buildDirectory.file("libs/$modVersion/${sc.properties["mod.id"]}-neoforge-$modVersion+$bundleLabel.jar")
+
+// BundleLocator (src/bundle) is compiled here, against the oldest NeoForge, and goes into both NeoForge bundles.
+if (project.name == "1.21.1-neoforge") {
+    val bundle = sourceSets.create("bundle") {
+        java.setSrcDirs(listOf(rootProject.file("src/bundle/java")))
+        resources.setSrcDirs(emptyList<File>())
+    }
+    neoForge.addModdingDependenciesTo(bundle)
+}
+
+// `"<node>:bundleSmoke"` runs the smoke test with the bundled jar in the mods folder and none of this project's classes.
+// SmokeTest isn't in release jars, so this version's jar inside is swapped for one with it. -PbundleWith=<jar>;<jar> adds other mods.
+val bundleRun = sourceSets.create("bundleRun") {
+    java.setSrcDirs(emptyList<File>())
+    resources.setSrcDirs(emptyList<File>())
+}
+neoForge.addModdingDependenciesTo(bundleRun)
+val smokeDir = layout.buildDirectory.dir("smoke")
+val smokeJar = tasks.register<Jar>("smokeJar") {
+    archiveFileName = tasks.jar.flatMap { it.archiveFileName }
+    destinationDirectory = smokeDir
+    from(sourceSets.main.map { it.output })
+}
+val smokeBundle = tasks.register<Jar>("smokeBundle") {
+    dependsOn(bundleTask)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE // the LICENSE every jar task adds
+    archiveFileName = "bundle-smoke.jar"
+    destinationDirectory = smokeDir
+    val inner = tasks.jar.flatMap { it.archiveFileName }.get()
+    from(zipTree(bundleJar)) { exclude("META-INF/MANIFEST.MF", "META-INF/bundle/*/$inner") }
+    from(smokeJar) { into("META-INF/bundle/${sc.properties["mod.id"]}") }
+    manifest { attributes("Automatic-Module-Name" to "${sc.properties["mod.id"]}.bundle") }
+}
+val bundleRunDir = rootProject.file("run/bundle/${project.name}")
+val bundleMods = tasks.register<Sync>("bundleSmokeMods") {
+    from(smokeBundle)
+    findProperty("bundleWith")?.let { from(it.toString().split(";")) }
+    into(bundleRunDir.resolve("mods"))
+}
+neoForge.runs.register("bundleSmoke") {
+    client()
+    gameDirectory = bundleRunDir
+    sourceSet = bundleRun
+    loadedMods = emptySet()
+    systemProperty("osmiumutils.smoketest", project.name)
+    taskBefore(bundleMods)
+}
+
+// Modrinth upload: `./gradlew modrinth` uploads the four bundled jars (1.21.x and 26.x for each loader), each
+// from the node of its newest Minecraft version; the other nodes upload nothing.
 // The token comes from the MODRINTH_TOKEN environment variable and is never stored in the project.
 // Add -Pmodrinth.dryRun to check what would be sent without uploading anything.
 modrinth {
     token = providers.environmentVariable("MODRINTH_TOKEN").orElse(providers.gradleProperty("modrinth.dryRun").map { "dry-run" })
     projectId = providers.gradleProperty("modrinth.project").orElse("df6p2eYA")
-    versionNumber = "${sc.properties["mod.version"]}+${sc.current.version}-neoforge"
-    versionName = "Osmium Utils ${sc.properties["mod.version"]} (NeoForge ${sc.current.version})"
-    versionType = if (sc.properties["deps.neo_loader"].contains("beta")) "beta" else "release"
-    uploadFile.set(tasks.jar)
-    gameVersions.set((sc.properties.raw("mod.mc_releases").content as List<*>).map { it.toString() })
+    versionNumber = "$modVersion+$bundleLabel-neoforge"
+    versionName = "Osmium Utils $modVersion (NeoForge $bundleLabel)"
+    versionType = "release"
+    uploadFile.set(bundleJar)
+    @Suppress("UNCHECKED_CAST")
+    gameVersions.set(rootProject.extra["releases-neoforge-$bundleLabel"] as List<String>)
     loaders.add("neoforge")
     changelog = rootProject.file("CHANGELOG.md").readText().substringAfter("## ").substringAfter("\n").substringBefore("\n## ").trim()
     debugMode = providers.gradleProperty("modrinth.dryRun").isPresent
+}
+tasks.modrinth {
+    dependsOn(bundleTask)
+    val uploads = project.name in setOf("1.21.11-neoforge", "26.4-neoforge")
+    onlyIf { uploads }
 }

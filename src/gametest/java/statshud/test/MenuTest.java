@@ -72,11 +72,11 @@ public class MenuTest implements FabricClientGameTest {
 			expectSettings(context, "Stats HUD", OptionsScreen.class);
 			expectSettings(context, "Damage Preview", SettingsScreen.class);
 			expectSettings(context, "Data Inspector", datainspect.SettingsScreen.class);
-			expectSettings(context, "FPS & Ping", fpsping.OptionsScreen.class);
-			expectSettings(context, "Saturation", saturation.OptionsScreen.class);
+			expectSettings(context, "FPS & Ping", osmiumutils.common.OptionsScreen.class);
+			expectSettings(context, "Saturation", osmiumutils.common.OptionsScreen.class);
 			checkFpsPing(context, world);
-			expectSettings(context, "Coordinates", coords.OptionsScreen.class);
-			expectSettings(context, "Free Look", freelook.OptionsScreen.class);
+			expectSettings(context, "Coordinates", osmiumutils.common.OptionsScreen.class);
+			expectSettings(context, "Free Look", osmiumutils.common.OptionsScreen.class);
 			click(context, "Tab Info", "Settings");
 			check(context, TabInfoScreen.class);
 			context.takeScreenshot("menu-settings-tab-info");
@@ -299,6 +299,12 @@ public class MenuTest implements FabricClientGameTest {
 	private static void expectSettings(ClientGameTestContext context, String section, Class<?> type) {
 		click(context, section, "Settings");
 		check(context, type);
+		if (type == osmiumutils.common.OptionsScreen.class) { // shared by many features, so check it's the right one's
+			String title = context.computeOnClient(mc -> mc.gui.screen().getTitle().getString());
+			if (!title.equals(section)) {
+				throw new AssertionError("FAILED: expected " + section + "'s settings, got " + title);
+			}
+		}
 		context.takeScreenshot("menu-settings-" + section.replace(" ", "-").toLowerCase());
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(5);

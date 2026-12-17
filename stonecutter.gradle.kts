@@ -4,6 +4,8 @@ plugins {
 
 stonecutter active "26.3-fabric"
 
+apply(from = "bundle.gradle.kts")
+
 stonecutter parameters {
     val (version, loader) = current.project.split('-', limit = 2)
     properties { tags(version, loader) }
@@ -73,7 +75,6 @@ stonecutter parameters {
         val pre261 = current.parsed < "26.1"
         swap(pre261, "GuiGraphicsExtractor", "GuiGraphics")
         swapRegex(pre261, "\\b(g|graphics)\\.text\\(", "\$1.drawString(")
-        swapRegex(pre261, "\\b(g|graphics)\\.item\\(", "\$1.renderItem(")
         swapRegex(pre261, "\\b(g|graphics)\\.centeredText\\(", "\$1.drawCenteredString(")
         val v1219to1210 = current.parsed >= "1.21.9" && current.parsed < "1.21.11"
         swapRegex(pre261 && !v1219to1210, "\\b(g|graphics)\\.outline\\(", "\$1.renderOutline(")

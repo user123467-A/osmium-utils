@@ -1,5 +1,7 @@
 package damagepreview;
 
+import osmiumutils.common.KeyCategory;
+
 import platform.Platform;
 
 import java.util.ArrayList;
@@ -30,11 +32,7 @@ import net.minecraft.world.phys.Vec3;
  * damage your next hit will do, for a normal hit, a crit and your current swing
  * charge, after their armor and protection.
  *
- * Key O turns it on/off, N (or /damagepreview) opens the settings screen.
- *
- * Standalone feature: its own entrypoint, keys, settings file and lang file under the
- * "damagepreview" namespace. It uses nothing from the rest of the mod, so the
- * package can be moved into its own mod as is.
+ * One key turns it on/off, another (or /damagepreview) opens the settings screen.
  */
 public class DamagePreview {
 	public static final String ID = "damagepreview";

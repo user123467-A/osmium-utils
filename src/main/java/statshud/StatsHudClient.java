@@ -1,5 +1,7 @@
 package statshud;
 
+import osmiumutils.common.KeyCategory;
+
 import platform.Platform;
 
 import java.util.ArrayList;

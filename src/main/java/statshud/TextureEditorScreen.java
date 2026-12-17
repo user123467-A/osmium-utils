@@ -30,26 +30,8 @@ import statshud.Ui.Label;
 public class TextureEditorScreen extends Screen {
 	private static final int SIDEBAR_W = 110;
 	private static final int RIGHT_W = 124;
-	private static final int TOP = Ui.HEADER + Ui.GAP;
-	private static final int BOTTOM = Ui.FOOTER + Ui.GAP;
-
-	// Colors on the left, the picture in the middle, your textures on the right.
-
-	private static int colorX() {
-		return Ui.GAP + 6;
-	}
-
-	private static int midLeft() {
-		return Ui.GAP + RIGHT_W + Ui.GAP + 6;
-	}
-
-	private int midRight() {
-		return this.width - Ui.GAP - SIDEBAR_W - Ui.GAP - 6;
-	}
-
-	private int listX() {
-		return this.width - Ui.GAP - SIDEBAR_W + 4;
-	}
+	private static final int TOP = 18;
+	private static final int BOTTOM = 20;
 
 	public enum Tool {
 		PEN("Pen"), ERASE("Erase"), FILL("Fill"), PICK("Pick"), LINE("Line");
@@ -195,10 +177,11 @@ public class TextureEditorScreen extends Screen {
 	protected void init() {
 		controls.clear();
 		Ui.lastTab = Ui.Tab.CREATE;
-		Ui.tabs(controls, this.width, Ui.Tab.CREATE);
+		controls.add(new Label(6, 4, "Create", Ui.GOLD));
+		Ui.tabs(controls, 6 + font.width("Pack Mixer") + 10, 3, Ui.Tab.CREATE);
 
 		// Side bar: your textures
-		controls.add(new Btn(listX(), TOP + 4, SIDEBAR_W - 8, 14, () -> "+ New texture", () -> browsing, () -> {
+		controls.add(new Btn(4, TOP + 4, SIDEBAR_W - 8, 14, () -> "+ New texture", () -> browsing, () -> {
 			browsing = true;
 			rebuildWidgets();
 		}));
@@ -206,14 +189,14 @@ public class TextureEditorScreen extends Screen {
 		List<String> own = new ArrayList<>(PackMixer.own());
 		for (int i = listScroll; i < own.size() && y < this.height - BOTTOM - 14; i++) {
 			String path = own.get(i);
-			controls.add(new OwnRow(listX(), y, SIDEBAR_W - 8, path));
+			controls.add(new OwnRow(4, y, SIDEBAR_W - 8, path));
 			y += 13;
 		}
 
-		int by = this.height - Ui.FOOTER + 2;
-		controls.add(new Btn(this.width - Ui.GAP - 60, by, 60, 14, () -> "Apply", PackMixer::unapplied, () -> {
-			setStatus("Applying...", Ui.WARN);
-			PackMixer.apply().whenComplete((v, e) -> setStatus(PackMixer.lastMessage(), Ui.OK));
+		int by = this.height - BOTTOM + 3;
+		controls.add(new Btn(this.width - 64, by, 60, 14, () -> "Apply", PackMixer::unapplied, () -> {
+			setStatus("Applying...", Ui.GOLD);
+			PackMixer.apply().whenComplete((v, e) -> setStatus(PackMixer.lastMessage(), Ui.GREEN));
 		}));
 
 		hexBox = null;
@@ -237,9 +220,9 @@ public class TextureEditorScreen extends Screen {
 		public void draw(GuiGraphicsExtractor g, boolean hovered) {
 			boolean on = path.equals(texture) && !browsing;
 			if (on) {
-				Ui.box(g, x, y, w, h, Ui.BUTTON_ACTIVE);
+				g.fill(x - 4, y, x + w + 4, y + h, 0xFF1E4A1E);
 			} else if (hovered) {
-				Ui.box(g, x, y, w, h, Ui.CELL_BG);
+				g.fill(x - 4, y, x + w + 4, y + h, 0x30FFFFFF);
 			}
 			String named = PackMixer.get().names.get(path);
 			g.text(font, Ui.fit(named != null ? named : PackMixer.prettyName(path), w - 12), x + 2, y + 2,
@@ -252,7 +235,7 @@ public class TextureEditorScreen extends Screen {
 			if (mx >= x + w - 9) {
 				try {
 					PackMixer.deleteOwn(path);
-					setStatus("Deleted. Apply to remove it from the game.", Ui.WARN);
+					setStatus("Deleted. Apply to remove it from the game.", Ui.GOLD);
 				} catch (IOException e) {
 					setStatus("Could not delete: " + e.getMessage(), Ui.RED);
 				}
@@ -269,12 +252,12 @@ public class TextureEditorScreen extends Screen {
 	// ---- browser ----
 
 	private void layoutBrowser() {
-		int left = midLeft();
-		int right = midRight();
+		int left = SIDEBAR_W + 6;
+		int right = this.width - RIGHT_W - 6;
 		controls.add(new Label(left, TOP + 5, "New texture", Ui.WHITE));
 		int typeW = 70;
 		search = new EditBox(font, left, TOP + 17, right - left - typeW - 4, 13, Component.literal("Search"));
-		search.setHint(Component.literal("Search, e.g. sword").withStyle(s -> s.withColor(Ui.DARK_GRAY & 0xFFFFFF)));
+		search.setHint(Component.literal("Search, e.g. sword").withStyle(s -> s.withColor(0x707070)));
 		search.setValue(lastSearch);
 		search.setResponder(v -> {
 			lastSearch = v;
@@ -291,7 +274,7 @@ public class TextureEditorScreen extends Screen {
 		browseTop = TOP + 34;
 		filterBrowser();
 		if (texture != null) {
-			controls.add(new Btn(colorX(), TOP + 4, RIGHT_W - 12, 14, "Back to editor", () -> {
+			controls.add(new Btn(this.width - RIGHT_W + 6, TOP + 4, RIGHT_W - 12, 14, "Back to editor", () -> {
 				browsing = false;
 				rebuildWidgets();
 			}));
@@ -338,21 +321,24 @@ public class TextureEditorScreen extends Screen {
 	// ---- editor ----
 
 	private void layoutEditor() {
-		int left = midLeft();
+		int left = SIDEBAR_W + 6;
 		int y = TOP + 4;
 		controls.add(new Btn(left, y, 34, 13, "Back", () -> {
 			browsing = true;
 			rebuildWidgets();
 		}));
-		int nameW = midRight() - (left + 38);
+		int ux = this.width - RIGHT_W - 6 - 80;
+		int nameW = ux - (left + 40) - 4;
 		// Name box: call your texture what you like. The grey hint says which texture it replaces.
 		nameBox = new EditBox(font, left + 38, y, nameW, 13, Component.literal("Name"));
 		nameBox.setMaxLength(40);
-		nameBox.setHint(Component.literal("Name: " + PackMixer.prettyName(texture)).withStyle(st -> st.withColor(Ui.DARK_GRAY & 0xFFFFFF)));
+		nameBox.setHint(Component.literal("Name: " + PackMixer.prettyName(texture)).withStyle(st -> st.withColor(0x707070)));
 		nameBox.setValue(PackMixer.get().names.getOrDefault(texture, ""));
 		nameBox.moveCursorToStart(false);
 		nameBox.setResponder(v -> PackMixer.setOwnName(texture, v));
 		addRenderableWidget(nameBox);
+		controls.add(new Btn(ux, y, 38, 13, "Undo", this::undo));
+		controls.add(new Btn(ux + 42, y, 38, 13, "Redo", this::redo));
 		y += 16;
 		int x = left;
 		for (Tool t : Tool.values()) {
@@ -360,9 +346,9 @@ public class TextureEditorScreen extends Screen {
 			controls.add(new Btn(x, y, w, 13, () -> t.title, () -> tool == t, () -> tool = t));
 			x += w + 2;
 		}
-		// Mirror, Grid, Undo and Redo go on the same row if they fit, else under the tools.
-		int limit = midRight();
-		int need = font.width("Mirror") + font.width("Grid") + font.width("Undo") + font.width("Redo") + 42;
+		// Mirror and Grid go on the same row if they fit, else under the tools.
+		int limit = this.width - RIGHT_W - 6;
+		int need = font.width("Mirror") + font.width("Grid") + 24;
 		if (x + 4 + need > limit) {
 			x = left;
 			y += 15;
@@ -374,13 +360,9 @@ public class TextureEditorScreen extends Screen {
 		controls.add(new Btn(x, y, font.width("Mirror") + 8, 13, () -> "Mirror", () -> mirror, () -> mirror = !mirror));
 		x += font.width("Mirror") + 10;
 		controls.add(new Btn(x, y, font.width("Grid") + 8, 13, () -> "Grid", () -> grid, () -> grid = !grid));
-		x += font.width("Grid") + 14;
-		controls.add(new Btn(x, y, font.width("Undo") + 8, 13, "Undo", this::undo));
-		x += font.width("Undo") + 10;
-		controls.add(new Btn(x, y, font.width("Redo") + 8, 13, "Redo", this::redo));
 
 		// Frames under the canvas
-		int fy = this.height - BOTTOM - 28;
+		int fy = this.height - BOTTOM - 22;
 		controls.add(new Btn(left, fy, 14, 14, "+", this::addFrame));
 		controls.add(new Btn(left + 16, fy, 14, 14, "-", this::removeFrame));
 		controls.add(new Btn(left + 34, fy, 50, 14, () -> "Speed " + frameTime, () -> false, () -> {
@@ -389,7 +371,7 @@ public class TextureEditorScreen extends Screen {
 		}));
 
 		// Colour panel
-		int rx = colorX();
+		int rx = this.width - RIGHT_W + 6;
 		int ry = TOP + 4;
 		hexBox = new EditBox(font, rx + 22, ry + 12, RIGHT_W - 34, 13, Component.literal("hex"));
 		hexBox.setMaxLength(9);
@@ -410,10 +392,9 @@ public class TextureEditorScreen extends Screen {
 		});
 		addRenderableWidget(hexBox);
 		updateHex();
-		int half = (RIGHT_W - 16) / 2;
-		controls.add(new Btn(rx, this.height - BOTTOM - 20, half, 14, () -> dirty ? "Save" : "Saved", () -> dirty,
+		controls.add(new Btn(rx, this.height - BOTTOM - 40, RIGHT_W - 12, 14, () -> dirty ? "Save" : "Saved", () -> dirty,
 				this::saveTexture));
-		controls.add(new Btn(rx + half + 4, this.height - BOTTOM - 20, half, 14, "Close", () -> {
+		controls.add(new Btn(rx, this.height - BOTTOM - 23, RIGHT_W - 12, 14, "Close", () -> {
 			texture = null;
 			browsing = true;
 			rebuildWidgets();
@@ -425,10 +406,10 @@ public class TextureEditorScreen extends Screen {
 	/** x, y, cell size of the canvas. */
 	private int[] canvas() {
 		Img img = current();
-		int left = midLeft();
+		int left = SIDEBAR_W + 6;
 		int top = TOP + 38 + (toolRows - 1) * 15;
-		int w = midRight() - left;
-		int h = this.height - BOTTOM - 33 - top;
+		int w = this.width - RIGHT_W - 12 - left;
+		int h = this.height - BOTTOM - 28 - top;
 		int cell = Math.max(1, Math.min(w / img.w, h / img.h));
 		int cx = left + (w - cell * img.w) / 2;
 		return new int[] {cx, top, cell};
@@ -585,7 +566,7 @@ public class TextureEditorScreen extends Screen {
 		try {
 			PackMixer.saveOwn(texture, frames, frameTime);
 			dirty = false;
-			setStatus("Saved. Press Apply to see it in the game.", Ui.OK);
+			setStatus("Saved. Press Apply to see it in the game.", Ui.GREEN);
 			rebuildWidgets();
 		} catch (IOException e) {
 			setStatus("Could not save: " + e.getMessage(), Ui.RED);
@@ -640,7 +621,7 @@ public class TextureEditorScreen extends Screen {
 
 	/** x, y, w, h of the saturation/brightness square, the hue bar and the opacity bar. */
 	private int[][] pickerAreas() {
-		int rx = colorX();
+		int rx = this.width - RIGHT_W + 6;
 		int w = RIGHT_W - 12;
 		int y = TOP + 30;
 		return new int[][] {{rx, y, w, 50}, {rx, y + 54, w, 7}, {rx, y + 64, w, 7}};
@@ -676,8 +657,8 @@ public class TextureEditorScreen extends Screen {
 			}
 		}
 		if (browsing || texture == null) {
-			int left = midLeft();
-			int right = midRight();
+			int left = SIDEBAR_W + 6;
+			int right = this.width - RIGHT_W - 6;
 			if (mx >= left && mx < right && my >= browseTop) {
 				int index = browseScroll + (int) ((my - browseTop) / BROWSE_ROW);
 				if ((my - browseTop) / BROWSE_ROW < browseRows() && index < browseShown.size()) {
@@ -705,8 +686,8 @@ public class TextureEditorScreen extends Screen {
 			return true;
 		}
 		// Frames
-		int fx = midLeft() + 90;
-		int fy = this.height - BOTTOM - 28;
+		int fx = SIDEBAR_W + 6 + 90;
+		int fy = this.height - BOTTOM - 22;
 		if (my >= fy && my < fy + 16 && mx >= fx) {
 			int index = (int) ((mx - fx) / 18);
 			if (index < frames.size()) {
@@ -770,7 +751,7 @@ public class TextureEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		if (mx > midRight() + 6) {
+		if (mx < SIDEBAR_W) {
 			listScroll = Math.clamp(listScroll - (int) Math.signum(sy), 0, Math.max(0, PackMixer.own().size() - 1));
 			rebuildWidgets();
 		} else if (browsing || texture == null) {
@@ -811,17 +792,18 @@ public class TextureEditorScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		g.fill(0, 0, this.width, this.height, Ui.BACK);
-		g.fill(0, 0, this.width, Ui.HEADER, Ui.PANEL);
-		int h = this.height - BOTTOM - TOP;
-		Ui.panel(g, Ui.GAP, TOP, RIGHT_W, h);
-		Ui.panel(g, midLeft() - 6, TOP, midRight() - midLeft() + 12, h);
-		Ui.panel(g, listX() - 4, TOP, SIDEBAR_W, h);
+		g.fill(0, 0, this.width, this.height, 0xF0141414);
+		g.fill(0, 0, this.width, TOP, 0xFF101010);
+		g.fill(0, TOP, SIDEBAR_W, this.height - BOTTOM, Ui.SIDEBAR);
+		g.fill(this.width - RIGHT_W, TOP, this.width, this.height - BOTTOM, Ui.SIDEBAR);
+		g.fill(0, this.height - BOTTOM, this.width, this.height, 0xFF101010);
+		g.fill(0, TOP, this.width, TOP + 1, 0xFF303030);
 
-		Ui.heading(g, "My textures", listX(), TOP + 24);
+		g.text(font, "MY TEXTURES", 6, TOP + 23, Ui.GOLD, false);
 		if (PackMixer.own().isEmpty()) {
-			g.text(font, "None yet. What you", listX(), TOP + 38, Ui.DARK_GRAY, false);
-			g.text(font, "save shows up here.", listX(), TOP + 48, Ui.DARK_GRAY, false);
+			g.text(font, "Nothing yet", 8, TOP + 38, Ui.DARK_GRAY, false);
+			g.text(font, "Your saved textures", 8, TOP + 50, Ui.DARK_GRAY, false);
+			g.text(font, "show up here", 8, TOP + 60, Ui.DARK_GRAY, false);
 		}
 
 		if (browsing || texture == null) {
@@ -834,24 +816,25 @@ public class TextureEditorScreen extends Screen {
 			control.draw(g, control.contains(mouseX, mouseY));
 		}
 		if (!status.isEmpty()) {
-			g.text(font, Ui.fit(status, this.width - 80), Ui.GAP + 2, this.height - Ui.FOOTER + 5, statusColor, false);
+			g.text(font, Ui.fit(status, this.width - 80), 6, this.height - BOTTOM + 6, statusColor, true);
 		}
 	}
 
 	private void drawCreateHelp(GuiGraphicsExtractor g) {
-		int x = colorX();
-		int y = texture != null ? TOP + 26 : TOP + 8;
-		Ui.heading(g, "Draw your own", x, y);
-		String[] lines = {"Search a texture and", "draw over it. Or pick", "one in Gear and press", "Edit texture.", "",
-				"Yours go on top of", "every pack once you", "press Apply."};
+		int x = this.width - RIGHT_W + 6;
+		int y = texture != null ? TOP + 24 : TOP + 6;
+		g.text(font, "CREATE", x, y, Ui.GOLD, false);
+		String[] lines = {"Draw your own", "textures or change", "ones from your packs.", "", "Saved textures go on",
+				"top of every pack", "when you press Apply.", "", "In PVP or ALL, the", "Edit button opens the",
+				"texture you're", "looking at."};
 		for (int i = 0; i < lines.length; i++) {
-			g.text(font, lines[i], x, y + 13 + i * 10, Ui.DARK_GRAY, false);
+			g.text(font, lines[i], x, y + 12 + i * 10, Ui.DARK_GRAY, false);
 		}
 	}
 
 	private void drawBrowser(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		int left = midLeft();
-		int right = midRight();
+		int left = SIDEBAR_W + 6;
+		int right = this.width - RIGHT_W - 6;
 		String query = search == null ? "" : search.getValue().strip();
 		if (query.length() < MIN_SEARCH) {
 			String[] lines = {"Type what you want to make,", "like sword, stone, zombie", "or heart.", "",
@@ -865,12 +848,12 @@ public class TextureEditorScreen extends Screen {
 			String t = browseShown.get(browseScroll + i);
 			int y = browseTop + i * BROWSE_ROW;
 			if (mouseX >= left && mouseX < right && mouseY >= y && mouseY < y + BROWSE_ROW) {
-				Ui.box(g, left - 2, y, right - left + 2, BROWSE_ROW, Ui.CELL_BG);
+				g.fill(left - 2, y, right, y + BROWSE_ROW, 0x30FFFFFF);
 			}
 			String source = PackMixer.own().contains(t) ? PackMixer.OWN : PackMixer.pick(t);
 			Img img = PackMixer.image(source, t);
 			Ui.picture(g, img, PackMixer.frameHeight(source, t, img), left, y + 1, 16);
-			g.text(font, Ui.fit(PackMixer.prettyName(t), right - left - 60), left + 21, y + 5, Ui.WHITE, false);
+			g.text(font, Ui.fit(PackMixer.prettyName(t), right - left - 90), left + 21, y + 5, Ui.WHITE, false);
 			String where = PackMixer.folder(t);
 			g.text(font, where, right - font.width(where) - 2, y + 5, Ui.DARK_GRAY, false);
 		}
@@ -906,7 +889,7 @@ public class TextureEditorScreen extends Screen {
 			}
 		}
 		if (mirror) {
-			g.fill(c[0] + cw / 2, c[1], c[0] + cw / 2 + 1, c[1] + ch, 0x807CC7F2);
+			g.fill(c[0] + cw / 2, c[1], c[0] + cw / 2 + 1, c[1] + ch, 0x80FF5555);
 		}
 		// Line preview
 		if (tool == Tool.LINE && lineX0 >= 0 && hoverX >= 0) {
@@ -919,24 +902,24 @@ public class TextureEditorScreen extends Screen {
 		}
 
 		// Frames
-		int fx = midLeft() + 90;
-		int fy = this.height - BOTTOM - 28;
-		for (int i = 0; i < frames.size() && fx + i * 18 + 16 < midRight(); i++) {
+		int fx = SIDEBAR_W + 6 + 90;
+		int fy = this.height - BOTTOM - 22;
+		for (int i = 0; i < frames.size() && fx + i * 18 + 16 < this.width - RIGHT_W; i++) {
 			int x = fx + i * 18;
 			Ui.box(g, x, fy, 16, 16, i == frame ? Ui.BUTTON_ACTIVE : Ui.CELL_BG);
 			Ui.picture(g, frames.get(i), 0, x + 1, fy + 1, 14);
 		}
-		g.text(font, Ui.fit(frames.size() == 1 ? "+ adds a frame to animate"
-				: "Frame " + (frame + 1) + " of " + frames.size() + ", speed in ticks", midRight() - midLeft()),
-				midLeft(), fy + 17, Ui.DARK_GRAY, false);
+		g.text(font, Ui.fit(frames.size() == 1 ? "+ copies this frame to make it animated"
+				: "Frame " + (frame + 1) + " of " + frames.size() + ", speed = ticks per frame", this.width - RIGHT_W - SIDEBAR_W - 12),
+				SIDEBAR_W + 6, fy + 17, Ui.DARK_GRAY, false);
 
 		drawColorPanel(g);
 	}
 
 	private void drawColorPanel(GuiGraphicsExtractor g) {
-		int rx = colorX();
+		int rx = this.width - RIGHT_W + 6;
 		int w = RIGHT_W - 12;
-		Ui.heading(g, "Color", rx, TOP + 4);
+		g.text(font, "COLOR", rx, TOP + 4, Ui.GOLD, false);
 		Ui.checker(g, rx, TOP + 13, 18, 11, 3);
 		g.fill(rx, TOP + 13, rx + 18, TOP + 24, color);
 
@@ -979,10 +962,10 @@ public class TextureEditorScreen extends Screen {
 
 		// Preview, when there is room above the Save button
 		y += 40;
-		if (y + 44 > this.height - BOTTOM - 22) {
+		if (y + 44 > this.height - BOTTOM - 42) {
 			return;
 		}
-		Ui.heading(g, "Preview", rx, y);
+		g.text(font, "PREVIEW", rx, y, Ui.GOLD, false);
 		Img img = current();
 		int big = Math.min(32, Math.max(img.w, img.h) * 2);
 		Ui.checker(g, rx, y + 10, big, big, 4);
@@ -1015,7 +998,7 @@ public class TextureEditorScreen extends Screen {
 	}
 
 	private Integer swatchAt(double mx, double my) {
-		int rx = colorX();
+		int rx = this.width - RIGHT_W + 6;
 		int w = RIGHT_W - 12;
 		int per = w / 8;
 		int ab = pickerAreas()[2][1];

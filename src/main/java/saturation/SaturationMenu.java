@@ -1,5 +1,7 @@
 package saturation;
 
+import osmiumutils.common.OptionsScreen;
+
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -8,7 +10,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Buttons for the main menu ("myutils_menu" entrypoint); JDK types only, so no dependency on it. */
+/** Buttons for the main menu ("myutils_menu" entrypoint). */
 public class SaturationMenu implements Consumer<BiConsumer<Supplier<String>, Runnable>> {
 	@Override
 	public void accept(BiConsumer<Supplier<String>, Runnable> add) {

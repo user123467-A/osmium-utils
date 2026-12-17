@@ -1,5 +1,7 @@
 package datainspect;
 
+import osmiumutils.common.KeyCategory;
+
 import platform.Platform;
 
 import java.util.ArrayList;
@@ -33,9 +35,6 @@ import net.minecraft.world.level.storage.TagValueOutput;
  * Data Inspector: shows the data (SNBT) of the item under your mouse in its tooltip, copies it
  * with Ctrl+Shift+C (as SNBT, a /give command or item + components), and shows the data the
  * client has for the entity you look at, in an overlay or a scrollable viewer.
- *
- * Standalone feature: its own init, keys, lang file and settings under the "datainspect"
- * namespace. It imports nothing from the rest of the mod.
  */
 public class DataInspect {
 	public static final String ID = "datainspect";

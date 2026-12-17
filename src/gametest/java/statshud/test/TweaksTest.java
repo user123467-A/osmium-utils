@@ -205,11 +205,10 @@ public class TweaksTest implements FabricClientGameTest {
 		context.runOnClient(mc -> TweaksScreen.section = TweaksScreen.Section.PARTICLES);
 		context.setScreen(TweaksScreen::new);
 		context.waitTicks(3);
-		// Slider 0 is all, 1 the totem pop, 2 the first kind (crits).
-		int[] allAt = context.computeOnClient(mc -> ((TweaksScreen) mc.gui.screen()).sliderForTests(0));
-		int[] critAt = context.computeOnClient(mc -> ((TweaksScreen) mc.gui.screen()).sliderForTests(2));
-		drag(context, allAt[0], allAt[1], allAt[0] + 100);
-		drag(context, critAt[0], critAt[1], critAt[0] - 60);
+		int right = context.computeOnClient(mc -> Math.min(96 + 250, mc.getWindow().getGuiScaledWidth() - 120)) - 8;
+		int sizeW = right - 104 < 220 ? 66 : 84;
+		drag(context, 150, 65, right + 20);
+		drag(context, right - sizeW + 20, 80, 60);
 		float all = context.computeOnClient(mc -> Tweaks.get().particleSize);
 		float crit = context.computeOnClient(mc -> Tweaks.size(Tweaks.Particle.CRIT));
 		boolean hidden = context.computeOnClient(mc -> Tweaks.anyParticleHidden());

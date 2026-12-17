@@ -1,5 +1,7 @@
 package coords;
 
+import osmiumutils.common.Hud;
+
 import platform.Platform;
 
 import java.io.IOException;

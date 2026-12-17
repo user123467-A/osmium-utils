@@ -70,7 +70,7 @@ Minecraft 1.21 to 26.4. Fabric (with Fabric API) or NeoForge.
 
 ## Building
 
-`./gradlew build` builds every version and loader; the jars end up in `versions/<version>-<loader>/build/libs/`.
+`./gradlew bundle` builds everything and makes one jar per loader for all 1.21 versions and one for all 26 versions, in `build/libs/<version>/`.
 
 ## License
 

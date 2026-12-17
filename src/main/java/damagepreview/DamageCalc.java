@@ -35,8 +35,6 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyC
  * LivingEntity.hurtServer / actuallyHurt): swing charge, enchantment bonus,
  * crit, armor with toughness and Breach, Resistance, protection enchantments,
  * absorption and shield blocking.
- *
- * Self-contained on purpose: nothing here uses the rest of the mod.
  */
 public final class DamageCalc {
 	private static final RandomSource RANDOM = RandomSource.create();

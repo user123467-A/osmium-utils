@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 
-/** Buttons for the Osmium Utils main menu ("myutils_menu" entrypoint); JDK types only, so no dependency on it. */
+/** Buttons for the Osmium Utils main menu ("myutils_menu" entrypoint). */
 public class DamagePreviewMenu implements Consumer<BiConsumer<Supplier<String>, Runnable>> {
 	@Override
 	public void accept(BiConsumer<Supplier<String>, Runnable> add) {
@@ -25,7 +25,6 @@ public class DamagePreviewMenu implements Consumer<BiConsumer<Supplier<String>, 
 
 	/**
 	 * Commands for the Osmium Utils commands list ("myutils_commands" entrypoint): "Section|/command" to what it does.
-	 * JDK types only, so no dependency on the menu.
 	 */
 	public static class Commands implements Supplier<Map<String, String>> {
 		@Override

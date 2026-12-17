@@ -1,5 +1,8 @@
 package coords;
 
+import osmiumutils.common.Hud;
+import osmiumutils.common.KeyCategory;
+
 import platform.Platform;
 
 import java.util.ArrayList;

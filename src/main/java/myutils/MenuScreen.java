@@ -1,5 +1,7 @@
 package myutils;
 
+import osmiumutils.common.KeyButtons;
+
 import platform.Platform;
 
 import java.util.ArrayList;

@@ -1,5 +1,7 @@
 package freelook;
 
+import osmiumutils.common.KeyCategory;
+
 import platform.Platform;
 
 import com.mojang.blaze3d.platform.InputConstants;

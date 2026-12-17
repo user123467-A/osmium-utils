@@ -8,7 +8,7 @@ modId = "${id}"
 displayName = "${name}"
 version = "${version}"
 authors = "Not_osmium"
-description = "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview, tab info and an item/entity data inspector. Type /osmium for the main menu. Client-side only."
+description = "Stats HUD, item locks, command generator, resource pack mixer and texture editor, visual tweaks, damage preview, tab info, an item/entity data inspector, and pictures as item tooltips or book pages with a book editor, FPS, ping and coordinates displays, free look, and saturation on the hunger bar. Type /osmium for the main menu. Client-side only."
 ${icon_key} = "assets/myutils/icon.png"
 displayURL = "https://github.com/user123467-A/osmium-utils"
 

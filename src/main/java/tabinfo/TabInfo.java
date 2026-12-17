@@ -1,10 +1,9 @@
 package tabinfo;
 
+import osmiumutils.common.KeyCategory;
+
 import platform.Platform;
 
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -44,10 +43,6 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
  * Tab Info: shows the player-list (tab) entry of the player you are looking at
  * above their head: the server's tab name (ranks etc.), the tab scoreboard
  * score, game mode and ping. No need to hold Tab.
- *
- * Standalone feature: its own entrypoint, key, and lang file under the
- * "tabinfo" namespace. It imports nothing from the rest of the mod, so the
- * package can be moved into its own mod as is.
  */
 public class TabInfo {
 	public static final String ID = "tabinfo";
@@ -315,7 +310,7 @@ public class TabInfo {
 		double rowHeight = 0.24 * scale / TEXT_SCALE;
 		double y = target.getBbHeight() + (target.shouldShowName() ? 0.5 : 0.25) * scale / TEXT_SCALE;
 		// Sit on top of the damage preview's rows if that feature is installed and showing this player.
-		y += OtherOverlays.rowsAbove(target) * rowHeight;
+		y += damagePreviewRows(target) * rowHeight;
 
 		//? if >=1.21.11 {
 		try (var collection = mc.levelRenderer.collectPerFrameRenderThreadGizmos()) {
@@ -395,70 +390,9 @@ public class TabInfo {
 		}
 	}
 
-	/**
-	 * Optional, reflection-only link to the Damage Preview feature so the two stacks
-	 * don't draw on top of each other. If that class isn't present it does nothing,
-	 * so this package still works on its own.
-	 */
-	static final class OtherOverlays {
-		private static boolean looked;
-		private static MethodHandle dpTarget;
-		private static MethodHandle dpResult;
-		private static MethodHandle dpLines;
-
-		private OtherOverlays() {
-		}
-
-		/**
-		 * DamagePreview.lines(Result), or lines(Result, Settings) with Settings.get()
-		 * filled in, whichever that version of the feature has.
-		 */
-		private static MethodHandle linesHandle(Class<?> dp, Class<?> result) throws ReflectiveOperationException {
-			MethodHandles.Lookup lookup = MethodHandles.publicLookup();
-			for (java.lang.reflect.Method m : dp.getMethods()) {
-				if (!m.getName().equals("lines") || !java.lang.reflect.Modifier.isStatic(m.getModifiers())
-						|| m.getParameterCount() == 0 || m.getParameterTypes()[0] != result) {
-					continue;
-				}
-				MethodHandle h = lookup.unreflect(m);
-				if (m.getParameterCount() == 1) {
-					return h;
-				}
-				if (m.getParameterCount() == 2) {
-					Class<?> settings = m.getParameterTypes()[1];
-					MethodHandle get = lookup.findStatic(settings, "get", MethodType.methodType(settings));
-					return MethodHandles.foldArguments(MethodHandles.permuteArguments(h, MethodType.methodType(h.type().returnType(), settings, result), 1, 0), get);
-				}
-			}
-			throw new NoSuchMethodException("lines");
-		}
-
-		static int rowsAbove(Player player) {
-			if (!looked) {
-				looked = true;
-				try {
-					Class<?> dp = Class.forName("damagepreview.DamagePreview");
-					Class<?> result = Class.forName("damagepreview.DamageCalc$Result");
-					MethodHandles.Lookup lookup = MethodHandles.publicLookup();
-					dpTarget = lookup.findStatic(dp, "target", MethodType.methodType(net.minecraft.world.entity.LivingEntity.class));
-					dpResult = lookup.findStatic(dp, "result", MethodType.methodType(result));
-					dpLines = linesHandle(dp, result);
-				} catch (ReflectiveOperationException | LinkageError e) {
-					dpTarget = null;
-				}
-			}
-			if (dpTarget == null) {
-				return 0;
-			}
-			try {
-				if (dpTarget.invoke() != player) {
-					return 0;
-				}
-				Object result = dpResult.invoke();
-				return result == null ? 0 : ((List<?>) dpLines.invoke(result)).size();
-			} catch (Throwable e) {
-				return 0;
-			}
-		}
+	/** How many rows Damage Preview shows above this player, so the two don't draw on top of each other. */
+	private static int damagePreviewRows(Player player) {
+		var result = damagepreview.DamagePreview.result();
+		return result == null || damagepreview.DamagePreview.target() != player ? 0 : damagepreview.DamagePreview.lines(result).size();
 	}
 }

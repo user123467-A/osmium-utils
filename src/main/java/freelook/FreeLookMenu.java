@@ -1,5 +1,7 @@
 package freelook;
 
+import osmiumutils.common.OptionsScreen;
+
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -9,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 
-/** Buttons for the main menu ("myutils_menu" entrypoint); JDK types only, so no dependency on it. */
+/** Buttons for the main menu ("myutils_menu" entrypoint). */
 public class FreeLookMenu implements Consumer<BiConsumer<Supplier<String>, Runnable>> {
 	@Override
 	public void accept(BiConsumer<Supplier<String>, Runnable> add) {

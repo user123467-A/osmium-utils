@@ -1,5 +1,7 @@
 package statshud;
 
+import osmiumutils.common.KeyButtons;
+
 import java.util.List;
 import java.util.function.Supplier;
 

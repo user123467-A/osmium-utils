@@ -1,4 +1,4 @@
-package freelook;
+package osmiumutils.common;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -7,12 +7,12 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 
 /**
- * The shared "Osmium Utils" heading in Controls. Every feature keeps its own copy of this class
- * (no shared imports), and whichever loads first registers the category; the rest reuse that
+ * The "Osmium Utils" heading in Controls that all keys are under.
+ * Installed together, the Osmium mods share it: whichever loads first registers it and the others reuse that
  * same instance, since Controls groups keys by the exact category object.
  */
-final class KeyCategory {
-	static final Identifier ID = Identifier.fromNamespaceAndPath("myutils", "main");
+public final class KeyCategory {
+	public static final Identifier ID = Identifier.fromNamespaceAndPath("myutils", "main");
 
 	private KeyCategory() {
 	}
@@ -21,7 +21,7 @@ final class KeyCategory {
 	private static final String SHARED = "myutils.keycategory";
 
 	@SuppressWarnings("unchecked")
-	static KeyMapping.Category get() {
+	public static KeyMapping.Category get() {
 		// Whichever feature comes first registers it and leaves it here for the others.
 		if (System.getProperties().get(SHARED) instanceof KeyMapping.Category shared) {
 			return shared;
@@ -53,7 +53,7 @@ final class KeyCategory {
 		return new KeyMapping.Category(ID);
 	}
 	//?} else {
-	/*static String get() {
+	/*public static String get() {
 		// Before 1.21.9 categories were just their translation key.
 		return "key.category.myutils.main";
 	}

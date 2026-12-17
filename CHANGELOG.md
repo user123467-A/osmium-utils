@@ -2,6 +2,11 @@
 
 The newest version comes first; the upload uses the notes under the first heading.
 
+## 1.8.1
+
+- Packs & Tweaks has its old look back.
+- One download now covers all 1.21 versions, and another all 26 versions.
+
 ## 1.8.0
 
 - The menu is sorted into groups (PvP, HUD, View, Tools), with one tidy row per feature.

@@ -37,7 +37,6 @@ public class StatsHudMenu implements Consumer<BiConsumer<Supplier<String>, Runna
 
 	/**
 	 * Commands for the Osmium Utils commands list ("myutils_commands" entrypoint): "Section|/command" to what it does.
-	 * JDK types only, so no dependency on the menu.
 	 */
 	public static class Commands implements Supplier<Map<String, String>> {
 		@Override

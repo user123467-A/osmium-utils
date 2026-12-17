@@ -1,4 +1,4 @@
-package fpsping;
+package osmiumutils.common;
 
 import java.util.List;
 import java.util.Locale;

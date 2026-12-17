@@ -1,5 +1,7 @@
 package datainspect;
 
+import osmiumutils.common.KeyButtons;
+
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;

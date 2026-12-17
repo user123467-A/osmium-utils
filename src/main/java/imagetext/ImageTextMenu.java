@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 import net.minecraft.client.Minecraft;
 
-/** Buttons for the Osmium Utils main menu ("myutils_menu" entrypoint); JDK types only, so no dependency on it. */
+/** Buttons for the Osmium Utils main menu ("myutils_menu" entrypoint). */
 public class ImageTextMenu implements Consumer<BiConsumer<Supplier<String>, Runnable>> {
 	@Override
 	public void accept(BiConsumer<Supplier<String>, Runnable> add) {

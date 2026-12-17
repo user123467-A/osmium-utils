@@ -1,5 +1,7 @@
 package imagetext;
 
+import osmiumutils.common.KeyCategory;
+
 import platform.Platform;
 
 import java.util.ArrayList;
@@ -31,9 +33,6 @@ import net.minecraft.world.item.component.WrittenBookContent;
  * Image Text: turns a picture into colored text, as an item's tooltip (name + lore) or as
  * written book pages, and a book editor for books with colored and styled text. The result is
  * a /give command to copy, or in creative mode the item itself.
- *
- * Standalone feature: its own init, key, lang file and settings under the "imagetext"
- * namespace. It imports nothing from the rest of the mod.
  */
 public class ImageText {
 	public static final String ID = "imagetext";

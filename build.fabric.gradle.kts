@@ -91,30 +91,76 @@ tasks {
 
     withType<Jar> {
         from(rootProject.file("LICENSE"))
-        exclude("platform/SmokeTest*")
-    }
-
-    register<Copy>("buildAndCollect") {
-        group = "build"
-        description = "Builds the mod jar and copies it to build/libs/{mod version}/ at the root"
-        from(loomx.modJar.flatMap { it.archiveFile })
-        into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
+        if (name != "smokeJar") exclude("platform/SmokeTest*")
     }
 }
 
-// Modrinth upload: `./gradlew modrinth` uploads every version and loader (`"<node>:modrinth"` for one).
+// Test runs make no sound: OpenAL gets no output device.
+tasks.withType<JavaExec>().configureEach { environment("ALSOFT_DRIVERS", "null") }
+
+// The jar for all 1.21.x or 26.x versions that this one ends up in (bundle.gradle.kts).
+val modVersion = sc.properties["mod.version"]
+val bundleLabel = if (sc.current.parsed >= "26.1") "26.x" else "1.21.x"
+val bundleTask = ":bundleFabric" + bundleLabel.removeSuffix(".x").replace(".", "")
+val bundleJar = rootProject.layout.buildDirectory.file("libs/$modVersion/${sc.properties["mod.id"]}-fabric-$modVersion+$bundleLabel.jar")
+
+// `"<node>:bundleSmoke"` runs the smoke test in the real game (not the dev setup) with the bundled jar, as players get it.
+// SmokeTest isn't in release jars, so it comes along as a tiny extra mod. -PbundleWith=<jar>;<jar> adds other mods.
+val smokeDir = layout.buildDirectory.dir("smoke")
+val smokeJar = tasks.register<Jar>("smokeJar") {
+    archiveClassifier = "smoke-dev"
+    destinationDirectory = smokeDir
+    from(sourceSets.main.map { it.output.classesDirs }) { include("platform/SmokeTest*") }
+    val json = smokeDir.map { it.file("fabric.mod.json") }
+    doFirst { json.get().asFile.writeText("""{"schemaVersion": 1, "id": "osmiumutils-smoke", "version": "1.0.0"}""") }
+    from(json)
+    dependsOn("classes")
+}
+val smokeModJar = if (sc.current.parsed >= "26.1") smokeJar else tasks.register<net.fabricmc.loom.task.RemapJarTask>("smokeModJar") {
+    inputFile = smokeJar.flatMap { it.archiveFile }
+    archiveClassifier = "smoke"
+    destinationDirectory = smokeDir
+    classpath.from(sourceSets.main.map { it.compileClasspath }, sourceSets.main.map { it.output.classesDirs })
+    addNestedDependencies = false
+}
+val smokeMods = configurations.create("smokeMods") { isTransitive = false }
+dependencies { smokeMods("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}") }
+tasks.register<net.fabricmc.loom.task.prod.ClientProductionRunTask>("bundleSmoke") {
+    dependsOn(bundleTask)
+    outputs.upToDateWhen { false }
+    mods.setFrom(bundleJar, smokeMods) // setFrom: Loom puts this version's own jar in by itself, which would hide a broken bundle
+    findProperty("bundleWith")?.let { mods.from(it.toString().split(";")) }
+    mods.from(smokeModJar)
+    runDir = rootProject.layout.projectDirectory.dir("run/bundle/${project.name}")
+    jvmArgs.add("-Dosmiumutils.smoketest=${project.name}")
+    doFirst {
+        // No sound (this task can't set ALSOFT_DRIVERS).
+        val options = runDir.get().asFile.apply { mkdirs() }.resolve("options.txt")
+        val lines = if (options.exists()) options.readLines().filter { !it.startsWith("soundCategory_master:") } else emptyList()
+        options.writeText((lines + "soundCategory_master:0.0").joinToString("\n"))
+    }
+}
+
+// Modrinth upload: `./gradlew modrinth` uploads the four bundled jars (1.21.x and 26.x for each loader), each
+// from the node of its newest Minecraft version; the other nodes upload nothing.
 // The token comes from the MODRINTH_TOKEN environment variable and is never stored in the project.
 // Add -Pmodrinth.dryRun to check what would be sent without uploading anything.
 modrinth {
     token = providers.environmentVariable("MODRINTH_TOKEN").orElse(providers.gradleProperty("modrinth.dryRun").map { "dry-run" })
     projectId = providers.gradleProperty("modrinth.project").orElse("df6p2eYA")
-    versionNumber = "${sc.properties["mod.version"]}+${sc.current.version}-fabric"
-    versionName = "Osmium Utils ${sc.properties["mod.version"]} (Fabric ${sc.current.version})"
+    versionNumber = "$modVersion+$bundleLabel-fabric"
+    versionName = "Osmium Utils $modVersion (Fabric $bundleLabel)"
     versionType = "release"
-    uploadFile.set(loomx.modJar)
-    gameVersions.set((sc.properties.raw("mod.mc_releases").content as List<*>).map { it.toString() })
+    uploadFile.set(bundleJar)
+    @Suppress("UNCHECKED_CAST")
+    gameVersions.set(rootProject.extra["releases-fabric-$bundleLabel"] as List<String>)
     loaders.add("fabric")
     changelog = rootProject.file("CHANGELOG.md").readText().substringAfter("## ").substringAfter("\n").substringBefore("\n## ").trim()
     debugMode = providers.gradleProperty("modrinth.dryRun").isPresent
     dependencies { required.project("fabric-api") }
+}
+tasks.modrinth {
+    dependsOn(bundleTask)
+    val uploads = project.name in setOf("1.21.11-fabric", "26.4-fabric")
+    onlyIf { uploads }
 }

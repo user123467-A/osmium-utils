@@ -1,4 +1,4 @@
-package fpsping;
+package osmiumutils.common;
 
 import java.util.function.Supplier;
 
@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Where this feature's HUD box sits and how big it is, and the screen that moves it.
- * Each HUD feature keeps its own copy of this class, so it can stand alone.
  */
 public final class Hud {
 	public static final float MIN_SCALE = 0.5f;
