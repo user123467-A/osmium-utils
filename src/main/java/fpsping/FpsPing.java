@@ -30,11 +30,12 @@ public class FpsPing {
 				setEnabled(!enabled());
 			}
 		});
+		Hud.add("FPS & Ping", FpsPing::enabled, () -> Settings.get().hud, FpsPing::spot, FpsPing::preview, () -> Settings.get().save());
 		Platform.hud(Identifier.fromNamespaceAndPath("osmiumutils", "fpsping"), (g, delta) -> {
 			Minecraft mc = Minecraft.getInstance();
 			// F3 shows the same numbers in the same corner.
 			if (!enabled() || mc.player == null || mc.gui.hud.isHidden() || mc.debugEntries.isOverlayVisible()
-					|| mc.gui.screen() instanceof Hud.MoveScreen) {
+					|| Hud.editing()) {
 				return;
 			}
 			Hud.draw(g, Settings.get().hud, FpsPing::spot, content(texts(mc)));

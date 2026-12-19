@@ -35,11 +35,12 @@ public class Coords {
 				setEnabled(!enabled());
 			}
 		});
+		Hud.add("Coordinates", Coords::enabled, () -> Settings.get().hud, Coords::spot, Coords::preview, () -> Settings.get().save());
 		Platform.hud(Identifier.fromNamespaceAndPath("osmiumutils", "coords"), (g, delta) -> {
 			Minecraft mc = Minecraft.getInstance();
 			// F3 shows the same numbers in the same corner.
 			if (!enabled() || mc.player == null || mc.gui.hud.isHidden() || mc.debugEntries.isOverlayVisible()
-					|| mc.gui.screen() instanceof Hud.MoveScreen) {
+					|| Hud.editing()) {
 				return;
 			}
 			Hud.draw(g, Settings.get().hud, Coords::spot, content(lines(mc)));

@@ -1,5 +1,6 @@
 package myutils;
 
+import osmiumutils.common.Hud;
 import osmiumutils.common.KeyButtons;
 
 import platform.Platform;
@@ -15,6 +16,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -168,6 +170,9 @@ public class MenuScreen extends Screen {
 				addRenderableWidget(keys.add(key, "Menu key: ", left, this.height - 46, GROUP_W, BUTTON_H));
 			}
 		}
+		addRenderableWidget(Button.builder(Component.literal("Edit HUD"), b -> this.minecraft.gui.setScreen(new Hud.MoveScreen(this)))
+				.bounds(left, this.height - 67, GROUP_W, BUTTON_H)
+				.tooltip(Tooltip.create(Component.literal("Move and resize every box on your screen at once"))).build());
 		commandsButton = Button.builder(Component.literal("Commands"), b -> this.minecraft.gui.setScreen(new CommandsScreen(this)))
 				.bounds(left, this.height - 25, GROUP_W, BUTTON_H).build();
 		addRenderableWidget(commandsButton);

@@ -146,6 +146,24 @@ public class MergeTest implements FabricClientGameTest {
 			context.takeScreenshot("merged-crosshair-settings");
 			System.out.println("[MergeTest] PASS: PvP features are in the Osmium Utils menu, nothing twice");
 
+			// Edit HUD shows the boxes of both mods, each once.
+			context.runOnClient(mc -> {
+				coords.Coords.setEnabled(true);
+				mc.gui.setScreen(new osmiumutils.common.Hud.MoveScreen(null));
+			});
+			context.waitTicks(3);
+			List<String> boxes = context.computeOnClient(mc -> ((osmiumutils.common.Hud.MoveScreen) mc.gui.screen()).names());
+			System.out.println("[MergeTest] Edit HUD boxes: " + boxes);
+			if (!boxes.containsAll(List.of("Coordinates", "Armor HUD", "Potion Timers")) || boxes.size() != new HashSet<>(boxes).size()) {
+				throw new AssertionError("FAILED: Edit HUD should show Osmium Utils' and the PvP boxes once each: " + boxes);
+			}
+			context.takeScreenshot("merged-edit-hud");
+			context.runOnClient(mc -> {
+				mc.gui.setScreen(null);
+				coords.Coords.setEnabled(false);
+			});
+			System.out.println("[MergeTest] PASS: Edit HUD shows both mods' boxes");
+
 			// Tweaks: the PvP copy stays out of it.
 			boolean pvpTweaks = context.computeOnClient(mc -> {
 				try {
