@@ -37,7 +37,7 @@ public class MenuScreen extends Screen {
 	private static final Map<String, List<String>> GROUPS = new LinkedHashMap<>();
 
 	static {
-		GROUPS.put("PvP", List.of("Damage Preview", "Crosshair Charge", "Hitboxes", "Mace Preview", "Totem Counter", "Potion Timers",
+		GROUPS.put("PvP", List.of("Damage Preview", "Crosshair Charge", "Hitboxes", "Mace Preview", "Heal Timing", "Totem Counter", "Potion Timers",
 				"Potion Counter", "Arrow Counter", "Armor HUD", "Held Durability"));
 		GROUPS.put("HUD", List.of("Stats HUD", "Inventory HUD", "Saturation", "Tab Info", "Coordinates", "FPS & Ping"));
 		GROUPS.put("View", List.of("Packs & Tweaks", "Free Look", "Block Highlight"));
