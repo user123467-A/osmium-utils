@@ -38,10 +38,10 @@
 		]
 	},
 	"mixins": [
-		"statshud.mixins.json",
-		"imagetext.mixins.json",
-		"freelook.mixins.json",
-		"saturation.mixins.json"
+		"osmiumutils.statshud.mixins.json",
+		"osmiumutils.imagetext.mixins.json",
+		"osmiumutils.freelook.mixins.json",
+		"osmiumutils.saturation.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.16.10",

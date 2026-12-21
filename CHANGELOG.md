@@ -2,6 +2,10 @@
 
 The newest version comes first; the upload uses the notes under the first heading.
 
+## 1.10.1
+
+- Fixed a crash on startup when installed next to the Freelook mod.
+
 ## 1.10.0
 
 - Edit HUD: a new button in the menu shows every box on your screen at once. Drag any of them to move it, scroll over one to resize it. With both Osmium mods installed it shows the boxes of both.

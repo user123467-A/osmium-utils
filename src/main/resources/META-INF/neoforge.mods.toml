@@ -13,16 +13,16 @@ ${icon_key} = "assets/myutils/icon.png"
 displayURL = "https://github.com/user123467-A/osmium-utils"
 
 [[mixins]]
-config = "statshud.mixins.json"
+config = "osmiumutils.statshud.mixins.json"
 
 [[mixins]]
-config = "imagetext.mixins.json"
+config = "osmiumutils.imagetext.mixins.json"
 
 [[mixins]]
-config = "freelook.mixins.json"
+config = "osmiumutils.freelook.mixins.json"
 
 [[mixins]]
-config = "saturation.mixins.json"
+config = "osmiumutils.saturation.mixins.json"
 
 [[dependencies.${id}]]
 modId = "minecraft"

@@ -61,8 +61,8 @@ tasks {
         outputs.upToDateWhen { false } // the mixin list depends on the Java sources, which aren't inputs here
         val javaDirs = sourceSets.main.get().java.srcDirs
         filesMatching("*.mixins.json") {
-            // <feature>.mixins.json lists the classes in <feature>/mixin.
-            val pkg = name.removeSuffix(".mixins.json")
+            // osmiumutils.<feature>.mixins.json lists the classes in <feature>/mixin.
+            val pkg = name.removePrefix("osmiumutils.").removeSuffix(".mixins.json")
             val mixins = javaDirs.flatMap { it.resolve("$pkg/mixin").listFiles()?.toList() ?: emptyList() }
                 .filter { f -> f.name.endsWith(".java") && Regex("(?s)/\\*.*?\\*/").replace(f.readText(), "").lines().any { it.startsWith("@Mixin(") } }
                 .map { "\"${it.nameWithoutExtension}\"" }.sorted()

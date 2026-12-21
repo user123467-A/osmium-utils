@@ -131,7 +131,9 @@ public class DataInspectTest implements FabricClientGameTest {
 			check("single line / limits", layouts, "");
 
 			// 5. Entities: overlay on the zombie you look at, lock, viewer.
-			server.runCommand("summon zombie 0.5 -60 3.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,CustomName:\"Bob\"}");
+			// Fire resistance: in the noon sun it would sometimes catch fire and lose health before the check.
+			server.runCommand("summon zombie 0.5 -60 3.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,CustomName:\"Bob\","
+					+ "active_effects:[{id:\"minecraft:fire_resistance\",duration:-1,show_particles:0b}]}");
 			server.runCommand("tp @p 0.5 -60 0.5 0 0");
 			context.waitTicks(10);
 			context.getInput().pressKey(InputConstants.KEY_V); // overlay on
