@@ -17,6 +17,7 @@ final class Features {
 		new fpsping.FpsPing().onInitializeClient();
 		new coords.Coords().onInitializeClient();
 		new freelook.FreeLook().onInitializeClient();
+		new skinchanger.SkinChanger().onInitializeClient();
 		// Development-only smoke test (see SmokeTest, which isn't in release jars).
 		if (System.getProperty("osmiumutils.smoketest") != null) {
 			try {

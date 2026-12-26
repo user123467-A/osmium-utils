@@ -46,7 +46,7 @@ public class MenuTest implements FabricClientGameTest {
 					"Stats HUD|OFF", "Stats HUD|Settings", "Saturation|ON", "Saturation|Settings", "Tab Info|ON", "Tab Info|Settings",
 					"Coordinates|OFF", "Coordinates|Settings", "FPS & Ping|OFF", "FPS & Ping|Settings",
 					"Packs & Tweaks|Open", "Free Look|ON", "Free Look|Settings",
-					"Command Generator|Open", "Image Text|Open", "Data Inspector|ON", "Data Inspector|Settings");
+					"Command Generator|Open", "Image Text|Open", "Data Inspector|ON", "Data Inspector|Settings", "Skin Changer|Open");
 			if (!labels.equals(want)) {
 				throw new AssertionError("FAILED: menu buttons are " + labels + ", wanted " + want);
 			}
@@ -252,7 +252,7 @@ public class MenuTest implements FabricClientGameTest {
 			int count = 0;
 			for (var key : mc.options.keyMappings) {
 				String n = key.getName();
-				if (!(n.startsWith("key.statshud.") || n.startsWith("key.damagepreview.") || n.startsWith("key.tabinfo.") || n.startsWith("key.datainspect.") || n.startsWith("key.imagetext.") || n.startsWith("key.fpsping.") || n.startsWith("key.coords.") || n.startsWith("key.freelook.") || n.startsWith("key.saturation.")
+				if (!(n.startsWith("key.statshud.") || n.startsWith("key.damagepreview.") || n.startsWith("key.tabinfo.") || n.startsWith("key.datainspect.") || n.startsWith("key.imagetext.") || n.startsWith("key.fpsping.") || n.startsWith("key.coords.") || n.startsWith("key.freelook.") || n.startsWith("key.saturation.") || n.startsWith("key.skinchanger.")
 						|| n.startsWith("key.myutils."))) {
 					continue;
 				}

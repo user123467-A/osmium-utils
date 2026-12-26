@@ -312,9 +312,11 @@ public final class Platform {
 	/** NeoForge stand-in for the fabric.mod.json menu entrypoints: keep in step with fabric.mod.json. */
 	static final Map<String, List<String>> ENTRYPOINTS = Map.of(
 			"myutils_menu", List.of("statshud.StatsHudMenu", "damagepreview.DamagePreviewMenu", "tabinfo.TabInfoMenu", "datainspect.DataInspectMenu",
-					"imagetext.ImageTextMenu", "fpsping.FpsPingMenu", "coords.CoordsMenu", "freelook.FreeLookMenu", "saturation.SaturationMenu"),
+					"imagetext.ImageTextMenu", "fpsping.FpsPingMenu", "coords.CoordsMenu", "freelook.FreeLookMenu", "saturation.SaturationMenu",
+					"skinchanger.SkinChangerMenu"),
 			"myutils_commands", List.of("statshud.StatsHudMenu$Commands", "damagepreview.DamagePreviewMenu$Commands",
-					"datainspect.DataInspectMenu$Commands", "imagetext.ImageTextMenu$Commands"));
+					"datainspect.DataInspectMenu$Commands", "imagetext.ImageTextMenu$Commands",
+					"skinchanger.SkinChangerMenu$Commands"));
 
 	//? if neoforge {
 	/*private static final List<KeyMapping> KEYS = new ArrayList<>();

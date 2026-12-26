@@ -36,7 +36,7 @@ import net.minecraft.world.item.equipment.trim.TrimPattern;
 
 /**
  * Client-side look tweaks: held item size and position, shield height, swing speed,
- * fire overlay, particles, totem pop, crosshair and armor trims. They only change what you see,
+ * fire overlay, particles, totem pop, crosshair, hearts and armor trims. They only change what you see,
  * take effect immediately, and are saved to config/statshud-tweaks.json.
  */
 public final class Tweaks {
@@ -106,6 +106,8 @@ public final class Tweaks {
 		public String material = "minecraft:gold";
 	}
 
+	/** A heart color setting that leaves the heart as your resource packs have it. */
+	public static final int REAL_COLOR = -1;
 	public static final String REAL_TRIM = "";
 	public static final String NO_TRIM = "none";
 	public static final List<EquipmentSlot> ARMOR = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
@@ -137,6 +139,11 @@ public final class Tweaks {
 		public int crosshairColor = 0xFFFFFF;
 		/** GRID*GRID characters, '1' = painted */
 		public String customCrosshair = "";
+
+		public boolean hardcoreHearts;
+		/** RGB, or REAL_COLOR. */
+		public int heartColor = REAL_COLOR;
+		public int absorptionColor = REAL_COLOR;
 
 		/** Visual swing speed in percent (100 = normal). */
 		public int swingSpeed = 100;

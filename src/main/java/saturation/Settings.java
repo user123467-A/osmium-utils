@@ -14,10 +14,15 @@ public final class Settings {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path FILE = Platform.configDir().resolve("saturation.json");
 
+	/** The color saturation is shown in until you pick another. */
+	static final int GOLD = 0xFFFFD83E;
+
 	public boolean enabled = true;
 	public boolean hungerBar = true;
 	public boolean heldFood = true;
 	public boolean tooltip = true;
+	/** Color of the outline and of the saturation icons in tooltips. */
+	public int color = GOLD;
 
 	private static Settings current = load();
 

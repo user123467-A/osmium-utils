@@ -41,7 +41,7 @@ public class MenuScreen extends Screen {
 				"Potion Counter", "Arrow Counter", "Armor HUD", "Held Durability"));
 		GROUPS.put("HUD", List.of("Stats HUD", "Inventory HUD", "Saturation", "Tab Info", "Coordinates", "FPS & Ping"));
 		GROUPS.put("View", List.of("Packs & Tweaks", "Free Look", "Block Highlight"));
-		GROUPS.put("Tools", List.of("Command Generator", "Image Text", "Data Inspector"));
+		GROUPS.put("Tools", List.of("Command Generator", "Image Text", "Data Inspector", "Skin Changer"));
 	}
 
 	private static final int GOLD = 0xFFFFAA00;

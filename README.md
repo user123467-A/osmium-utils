@@ -49,7 +49,9 @@ There's also a viewer for the entity you look at.
 
 **Free Look**. Hold a key to look around in third person while you keep facing the same way. Some servers don't allow it.
 
-**Saturation**. A gold outline on the hunger bar for your saturation, a preview of the food in your hand, and both in food tooltips.
+**Skin Changer** (`/skinchanger`). Change your skin without restarting the game. On a server it rejoins for you, so others see it.
+
+**Saturation**. An outline in any color on the hunger bar for your saturation, a preview of the food in your hand, and both in food tooltips.
 
 **Command generator** (`/cmdgen`). Build `/give`, `/summon`, `/effect` and `/attribute` commands with styled names and lore.
 
@@ -60,7 +62,7 @@ There's also a viewer for the entity you look at.
 ![Pack mixer](docs/packmixer.png)
 ![Pixel editor](docs/create.png)
 
-**Tweaks** (`/tweaks`). Smaller held items, lower fire, custom crosshair, hidden particles, armor trims only you see and more.
+**Tweaks** (`/tweaks`). Smaller held items, lower fire, custom crosshair, heart colors, hidden particles, armor trims only you see and more.
 
 ![Tweaks](docs/tweaks.png)
 

@@ -7,7 +7,11 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+
+import osmiumutils.common.ColorScreen;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -48,8 +52,8 @@ public class TweaksScreen extends Screen {
 	private static final int CELL = 6;
 
 	public enum Section {
-		HELD("Held items"), SHIELD("Shield"), FIRE("Fire"), PARTICLES("Particles"), CROSSHAIR("Crosshair"), SWING("Swing"),
-		TRIMS("Armor trims");
+		HELD("Held items"), SHIELD("Shield"), FIRE("Fire"), PARTICLES("Particles"), CROSSHAIR("Crosshair"), HEARTS("Hearts"),
+		SWING("Swing"), TRIMS("Armor trims");
 
 		public final String title;
 
@@ -388,7 +392,7 @@ public class TweaksScreen extends Screen {
 		int y = 40;
 		int step = Math.min(24, (this.height - 44 - y) / Section.values().length); // closer together in a small window
 		for (Section s : Section.values()) {
-			controls.add(new SideEntry(4, y, SIDEBAR_W - 8, s));
+			controls.add(new SideEntry(4, y, SIDEBAR_W - 8, Math.min(22, step), s));
 			y += step;
 		}
 		controls.add(new Btn(4, this.height - 40, SIDEBAR_W - 8, 15, () -> "Reset all tweaks", () -> false, () -> {
@@ -410,6 +414,7 @@ public class TweaksScreen extends Screen {
 			case FIRE -> layoutFire(left, top, w);
 			case PARTICLES -> layoutParticles(left, top, w);
 			case CROSSHAIR -> layoutCrosshair(left, top, w);
+			case HEARTS -> layoutHearts(left, top, w);
 			case SWING -> layoutSwing(left, top, w);
 			case TRIMS -> layoutTrims(left, top, w);
 		}
@@ -418,8 +423,8 @@ public class TweaksScreen extends Screen {
 	private final class SideEntry extends Control {
 		final Section s;
 
-		SideEntry(int x, int y, int w, Section s) {
-			super(x, y, w, 22);
+		SideEntry(int x, int y, int w, int h, Section s) {
+			super(x, y, w, h);
 			this.s = s;
 		}
 
@@ -633,6 +638,63 @@ public class TweaksScreen extends Screen {
 		}
 	}
 
+	/** A row of hearts as they look with the picked settings. */
+	private static final class HeartsPreview extends Control {
+		HeartsPreview(int x, int y) {
+			super(x, y, 0, 0);
+		}
+
+		@Override
+		void draw(GuiGraphicsExtractor g, TweaksScreen s, boolean hovered) {
+			Hearts.preview(g, x, y, 18);
+		}
+	}
+
+	private void layoutHearts(int x, int y, int w) {
+		controls.add(new Label(x, y, () -> "The hearts above your hotbar", GRAY));
+		controls.add(new HeartsPreview(x, y + 12));
+		y += 33;
+		Tweaks.Settings s = Tweaks.get();
+		controls.add(new Check(x, y, w, "Hardcore hearts", () -> s.hardcoreHearts, () -> s.hardcoreHearts = !s.hardcoreHearts));
+		y += 18;
+		heartColor(x, y, "Health", () -> s.heartColor, v -> s.heartColor = v);
+		y += 35;
+		heartColor(x, y, "Absorption (golden apples)", () -> s.absorptionColor, v -> s.absorptionColor = v);
+		y += 32;
+		int half = (w - 4) / 2;
+		controls.add(new Btn(x, y, half, 15, () -> "Normal colors", () -> s.heartColor == Tweaks.REAL_COLOR
+				&& s.absorptionColor == Tweaks.REAL_COLOR, () -> {
+					s.heartColor = Tweaks.REAL_COLOR;
+					s.absorptionColor = Tweaks.REAL_COLOR;
+					Tweaks.save();
+				}));
+		controls.add(new Btn(x + half + 4, y, w - half - 4, 15, () -> "Any color...", () -> false, () -> {
+			Minecraft mc = Minecraft.getInstance();
+			mc.gui.setScreen(new ColorScreen("Heart colors", this, List.of(
+					heartEntry("Health", 0xFF1313, () -> s.heartColor, v -> s.heartColor = v),
+					heartEntry("Absorption", 0xD4AF37, () -> s.absorptionColor, v -> s.absorptionColor = v)), Tweaks::save));
+		}));
+		y += 20;
+		controls.add(new Label(x, y, () -> "Poison and wither keep their color", DARK_GRAY));
+	}
+
+	private void heartColor(int x, int y, String name, IntSupplier get, IntConsumer set) {
+		controls.add(new Label(x, y, () -> name, GRAY));
+		for (int i = 0; i < COLORS.length; i++) {
+			int rgb = COLORS[i];
+			controls.add(new Swatch(x + 1 + i * 15, y + 12, rgb, () -> get.getAsInt() == rgb, () -> {
+				set.accept(rgb);
+				Tweaks.save();
+			}));
+		}
+	}
+
+	/** The game's own color stands for an untouched heart, so just opening the color screen or its Reset changes nothing. */
+	private static ColorScreen.Entry heartEntry(String name, int real, IntSupplier get, IntConsumer set) {
+		return new ColorScreen.Entry(name, () -> 0xFF000000 | (get.getAsInt() == Tweaks.REAL_COLOR ? real : get.getAsInt()),
+				c -> set.accept((c & 0xFFFFFF) == real ? Tweaks.REAL_COLOR : c & 0xFFFFFF), 0xFF000000 | real);
+	}
+
 	private void layoutSwing(int x, int y, int w) {
 		controls.add(new Label(x, y, () -> "How fast your swing looks", GRAY));
 		y += 16;
@@ -829,6 +891,11 @@ public class TweaksScreen extends Screen {
 				s.crosshair = d.crosshair;
 				s.crosshairColor = d.crosshairColor;
 			}
+			case HEARTS -> {
+				s.hardcoreHearts = d.hardcoreHearts;
+				s.heartColor = d.heartColor;
+				s.absorptionColor = d.absorptionColor;
+			}
 			case SWING -> s.swingSpeed = d.swingSpeed;
 			case TRIMS -> s.trims.clear();
 		}
@@ -842,7 +909,7 @@ public class TweaksScreen extends Screen {
 	private static String defaultSummary(Section section) {
 		return switch (section) {
 			case HELD -> "Normal";
-			case SHIELD, FIRE, SWING -> "Normal";
+			case SHIELD, FIRE, HEARTS, SWING -> "Normal";
 			case PARTICLES -> "All showing";
 			case CROSSHAIR -> "Vanilla";
 			case TRIMS -> "Real";
@@ -892,6 +959,16 @@ public class TweaksScreen extends Screen {
 				yield parts.isEmpty() ? "All showing" : String.join(" · ", parts);
 			}
 			case CROSSHAIR -> Tweaks.crosshair().label;
+			case HEARTS -> {
+				List<String> parts = new ArrayList<>();
+				if (s.hardcoreHearts) {
+					parts.add("Hardcore");
+				}
+				if (s.heartColor != Tweaks.REAL_COLOR || s.absorptionColor != Tweaks.REAL_COLOR) {
+					parts.add("Colored");
+				}
+				yield parts.isEmpty() ? "Normal" : String.join(" · ", parts);
+			}
 			case SWING -> s.swingSpeed == 100 ? "Normal" : s.swingSpeed + "%";
 			case TRIMS -> {
 				long changed = s.trims.values().stream().filter(t -> !t.pattern.equals(Tweaks.REAL_TRIM)).count();

@@ -18,6 +18,7 @@
 			"statshud.test.CoordsTest",
 			"statshud.test.FreeLookTest",
 			"statshud.test.SaturationTest",
+			"statshud.test.SkinChangerTest",
 			"statshud.test.MenuTest",
 			"statshud.test.HudScreenshotTest"
 		],

@@ -15,12 +15,14 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import osmiumutils.common.ColorScreen;
 import saturation.Saturation;
+import saturation.SaturationMenu;
 import saturation.Settings;
 
 /**
  * Saturation: the value shown is the server's, the held food preview is what eating it really gives, foods you're
- * too full for have no preview, food tooltips get their two icon rows, and the key turns it all off.
+ * too full for have no preview, food tooltips get their two icon rows, a picked color is used and saved, and the key turns it all off.
  */
 public class SaturationTest implements FabricClientGameTest {
 	@Override
@@ -34,6 +36,7 @@ public class SaturationTest implements FabricClientGameTest {
 			outline(context, world);
 			preview(context, world);
 			tooltip(context, world);
+			color(context, world);
 			toggle(context);
 		} finally {
 			context.runOnClient(mc -> Saturation.forceFlash = -1);
@@ -147,6 +150,60 @@ public class SaturationTest implements FabricClientGameTest {
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 		context.waitTicks(3);
 		System.out.println("[SaturationTest] PASS: food tooltips");
+	}
+
+	/** Blue typed in the color screen: on the hunger bar, in tooltips and in the config; Reset brings gold back. */
+	private static void color(ClientGameTestContext context, TestSingleplayerContext world) {
+		int gold = context.computeOnClient(mc -> Settings.get().color);
+		feed(world, 9, 3);
+		context.waitTicks(5);
+		openColors(context);
+		int[] hex = context.computeOnClient(mc -> {
+			int[] at = ((ColorScreen) mc.gui.screen()).hexBox();
+			int scale = mc.getWindow().getGuiScale();
+			return new int[] {at[0] * scale, at[1] * scale};
+		});
+		context.getInput().setCursorPos(hex[0], hex[1]);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		for (int i = 0; i < 7; i++) {
+			context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+			context.getInput().pressKey(InputConstants.KEY_DELETE);
+		}
+		context.getInput().typeChars("#3080FF");
+		context.waitTicks(2);
+		context.takeScreenshot("saturation-color-screen");
+		context.clickScreenButton("Done");
+		context.waitTicks(2);
+		context.runOnClient(mc -> mc.gui.setScreen(null));
+		context.waitTicks(3);
+		context.takeScreenshot("saturation-color");
+		String saved;
+		try {
+			saved = java.nio.file.Files.readString(platform.Platform.configDir().resolve("saturation.json"));
+		} catch (java.io.IOException e) {
+			throw new AssertionError(e);
+		}
+		var tint = rows(context, new ItemStack(Items.COOKED_CHICKEN)).get(1).getStyle().getColor();
+		if (context.computeOnClient(mc -> Settings.get().color) != 0xFF3080FF || tint.getValue() != 0x3080FF
+				|| !saved.contains("\"color\": " + 0xFF3080FF)) {
+			throw new AssertionError("FAILED: picked color not used or saved: tooltip " + tint + ", " + saved);
+		}
+		openColors(context);
+		context.clickScreenButton("Reset");
+		context.clickScreenButton("Done");
+		context.waitTicks(2);
+		context.runOnClient(mc -> mc.gui.setScreen(null));
+		if (context.computeOnClient(mc -> Settings.get().color) != gold) {
+			throw new AssertionError("FAILED: Reset did not bring gold back");
+		}
+		System.out.println("[SaturationTest] PASS: custom color");
+	}
+
+	private static void openColors(ClientGameTestContext context) {
+		context.runOnClient(mc -> mc.gui.setScreen(SaturationMenu.settings(null)));
+		context.waitTicks(2);
+		context.clickScreenButton("Color...");
+		context.waitTicks(2);
 	}
 
 	private static void toggle(ClientGameTestContext context) {

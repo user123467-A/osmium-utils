@@ -31,7 +31,8 @@ final class TestKeys {
 			Map.entry("key.fpsping.toggle", InputConstants.KEY_COMMA),
 			Map.entry("key.coords.toggle", InputConstants.KEY_PERIOD),
 			Map.entry("key.freelook.look", InputConstants.KEY_LALT),
-			Map.entry("key.saturation.toggle", InputConstants.KEY_SEMICOLON));
+			Map.entry("key.saturation.toggle", InputConstants.KEY_SEMICOLON),
+			Map.entry("key.skinchanger.open", InputConstants.KEY_MINUS));
 
 	private TestKeys() {
 	}

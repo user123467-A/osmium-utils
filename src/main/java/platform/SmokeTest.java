@@ -36,6 +36,7 @@ public final class SmokeTest {
 	private static int ticks;
 	private static int next;
 	private static boolean joining;
+	private static com.sun.net.httpserver.HttpServer skinServer;
 
 	private record Step(String name, Runnable action) {
 	}
@@ -72,6 +73,56 @@ public final class SmokeTest {
 			statshud.TweaksScreen.section = statshud.TweaksScreen.Section.TRIMS;
 			open(statshud.Ui.open(statshud.Ui.Tab.TWEAKS));
 		});
+		// Blue health and green absorption hearts, both hardcore: in the preview, then on the HUD.
+		step("tweaks-hearts", () -> {
+			command("gamemode survival @a");
+			command("effect give @a absorption 600 1 true");
+			statshud.Tweaks.resetAll();
+			statshud.Tweaks.claim();
+			statshud.Tweaks.get().hardcoreHearts = true;
+			statshud.Tweaks.get().heartColor = 0x5555FF;
+			statshud.Tweaks.get().absorptionColor = 0x55FF55;
+			statshud.TweaksScreen.section = statshud.TweaksScreen.Section.HEARTS;
+			open(statshud.Ui.open(statshud.Ui.Tab.TWEAKS));
+		});
+		step("tweaks-hearts-hud", () -> open(null));
+		step("tweaks-hearts-done", statshud.Tweaks::resetAll);
+		// Wears a skin through a fake skin server, which must end up in your profile.
+		step("skin-changer", () -> {
+			try {
+				var web = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("localhost", 0), 0);
+				web.createContext("/", http -> {
+					http.getRequestBody().readAllBytes();
+					byte[] answer = "{\"skins\":[{\"state\":\"ACTIVE\",\"url\":\"http://textures.minecraft.net/texture/0\",\"variant\":\"SLIM\"}]}".getBytes();
+					http.sendResponseHeaders(200, answer.length);
+					http.getResponseBody().write(answer);
+					http.close();
+				});
+				web.start();
+				skinServer = web;
+				skinchanger.SkinChanger.useTestServer(web.getAddress().getPort());
+				java.nio.file.Path file = java.nio.file.Files.createTempFile("skin", ".png");
+				var image = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+				for (int i = 0; i < 64 * 48; i++) {
+					image.setRGB(i % 64, i / 64, 0xFF000000 | i * 2654435);
+				}
+				javax.imageio.ImageIO.write(image, "png", file.toFile());
+				var skin = skinchanger.Library.add(file);
+				open(new skinchanger.SkinsScreen(null));
+				skinchanger.SkinChanger.wear(skin);
+			} catch (java.io.IOException e) {
+				throw new java.io.UncheckedIOException(e);
+			}
+		});
+		step("skin-changer-worn", () -> {
+			skinServer.stop(0); // or its thread keeps the game from closing
+			if (!Minecraft.getInstance().getGameProfile().toString().contains("textures") || !skinchanger.SkinChanger.status().startsWith("You're wearing")) {
+				throw new IllegalStateException("skin changer: " + skinchanger.SkinChanger.status() + ", " + Minecraft.getInstance().getGameProfile());
+			}
+			skinchanger.SkinChanger.useTestServer(0);
+		});
+		step("skin-changer-button", () -> open(new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new TitleScreen())));
+		step("skin-changer-escape", () -> open(new net.minecraft.client.gui.screens.PauseScreen(true)));
 		step("texture-editor", () -> open(statshud.Ui.open(statshud.Ui.Tab.CREATE)));
 		step("damage-preview-settings", () -> menu("Damage Preview|Settings"));
 		step("tab-info-settings", () -> menu("Tab Info|Settings"));
@@ -114,7 +165,7 @@ public final class SmokeTest {
 			open(null);
 			menu("Saturation|Settings");
 		});
-		// 11 hunger, 6.5 saturation and steak in hand: gold outlines with the see-through preview to their left.
+		// 11 hunger, 6.5 saturation and steak in hand: blue outlines with the see-through preview to their left.
 		step("saturation", () -> {
 			open(null);
 			command("item replace entity @a weapon.mainhand with cooked_beef 5");
@@ -125,6 +176,7 @@ public final class SmokeTest {
 				food.setSaturation(6.5f);
 			});
 			saturation.Saturation.forceFlash = 1;
+			saturation.Settings.get().color = 0xFF3080FF;
 		});
 		step("saturation-tooltip", () -> open(new Screen(net.minecraft.network.chat.Component.literal("Saturation")) {
 			@Override
@@ -136,6 +188,7 @@ public final class SmokeTest {
 		step("saturation-done", () -> {
 			open(null);
 			saturation.Saturation.forceFlash = -1;
+			saturation.Settings.set(new saturation.Settings());
 			command("item replace entity @a weapon.mainhand with diamond_sword");
 		});
 		step("data-inspect-settings", () -> menu("Data Inspector|Settings"));

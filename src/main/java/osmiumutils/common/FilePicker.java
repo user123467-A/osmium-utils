@@ -1,4 +1,4 @@
-package imagetext;
+package osmiumutils.common;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -13,12 +13,12 @@ import java.util.Locale;
  * newer versions don't ship it, so otherwise the system's own picker is started as a separate program:
  * a Windows file dialog through PowerShell, Finder's "choose file" on macOS, zenity or kdialog on Linux.
  */
-final class FilePicker {
+public final class FilePicker {
 	private FilePicker() {
 	}
 
 	/** Blocks until the window closes: call it off the game thread. Null if cancelled or unavailable. */
-	static String open(String title, String start) {
+	public static String open(String title, String start) {
 		try {
 			Class<?> tinyfd = Class.forName("org.lwjgl.util.tinyfd.TinyFileDialogs");
 			Class<?> pointerBuffer = Class.forName("org.lwjgl.PointerBuffer");
@@ -64,7 +64,7 @@ final class FilePicker {
 			process.waitFor();
 			return line == null || line.isBlank() ? null : line.trim();
 		} catch (IOException e) {
-			System.err.println("[imagetext] no file picker (" + command.get(0) + "): " + e);
+			System.err.println("[osmiumutils] no file picker (" + command.get(0) + "): " + e);
 			return null;
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();

@@ -100,6 +100,42 @@
    "chars": [
     "\ue013"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "saturation:font/small_white_1.png",
+   "height": 7,
+   "ascent": 7,
+   "chars": [
+    "\ue014"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "saturation:font/small_white_2.png",
+   "height": 7,
+   "ascent": 7,
+   "chars": [
+    "\ue015"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "saturation:font/small_white_3.png",
+   "height": 7,
+   "ascent": 7,
+   "chars": [
+    "\ue016"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "saturation:font/small_white_4.png",
+   "height": 7,
+   "ascent": 7,
+   "chars": [
+    "\ue017"
+   ]
   }
  ]
 }

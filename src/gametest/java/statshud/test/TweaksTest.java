@@ -31,7 +31,7 @@ import statshud.TweaksScreen;
 /**
  * Tweaks: swing speed (timed on the client player, and the server's copy must stay
  * normal), particle hiding (counted in the particle engine, including ones the server
- * sends), crosshair (pixels at the screen centre), saving, and screenshots of held
+ * sends), crosshair and hearts (pixels on the screen), saving, and screenshots of held
  * items, side shield, fire, totem pop and every screen section.
  */
 public class TweaksTest implements FabricClientGameTest {
@@ -55,6 +55,7 @@ public class TweaksTest implements FabricClientGameTest {
 			saving(context);
 			looks(context, world);
 			trims(context, world);
+			hearts(context, world);
 			screens(context);
 		} finally {
 			context.runOnClient(mc -> Tweaks.resetAll());
@@ -559,6 +560,113 @@ public class TweaksTest implements FabricClientGameTest {
 
 	private static void click(ClientGameTestContext context, int x, int y) {
 		drag(context, x, y, x);
+	}
+
+	// ---------------------------------------------------------------- hearts
+
+	/** Picks heart colors and hardcore hearts with the mouse and reads the colors of the first heart off the screen. */
+	private static void hearts(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("gamemode survival @p");
+		world.getServer().runCommand("effect give @p absorption infinite 0 true");
+		context.waitTicks(30);
+		expectHeart(context, "untouched", 0xFF1313, 0xFFC8C8, 0xD4AF37);
+
+		context.runOnClient(mc -> TweaksScreen.section = TweaksScreen.Section.HEARTS);
+		context.setScreen(TweaksScreen::new);
+		context.waitTicks(3);
+		click(context, 105 + 7 * 15 + 5, 108); // blue health
+		click(context, 105 + 5 * 15 + 5, 143); // green absorption
+		context.takeScreenshot("tweaks-hearts-screen");
+		context.setScreen(() -> null);
+		expectHeart(context, "colored", 0x5555FF, 0xD6D6FF, 0x55FF55);
+
+		context.setScreen(TweaksScreen::new);
+		context.waitTicks(3);
+		click(context, 110, 78);
+		context.setScreen(() -> null);
+		expectHeart(context, "colored hardcore", 0x5555FF, 0x202060, 0x55FF55);
+		context.runOnClient(mc -> {
+			Tweaks.resetAll();
+			Tweaks.get().hardcoreHearts = true;
+			Tweaks.save();
+			Tweaks.load();
+		});
+		expectHeart(context, "hardcore only, read back", 0xFF1313, 0x600707, 0xD4AF37);
+
+		// Any color, and Normal takes it back.
+		context.setScreen(TweaksScreen::new);
+		context.waitTicks(3);
+		context.runOnClient(mc -> Tweaks.get().hardcoreHearts = false);
+		int half = (context.computeOnClient(mc -> Math.min(96 + 250, mc.getWindow().getGuiScaledWidth() - 120)) - 8 - 104 - 4) / 2;
+		click(context, 110 + half + 4, 168);
+		context.waitTicks(3);
+		int[] at = context.computeOnClient(mc -> ((osmiumutils.common.ColorScreen) mc.gui.screen()).square(1, 1));
+		int[] hue = context.computeOnClient(mc -> ((osmiumutils.common.ColorScreen) mc.gui.screen()).bar(5 / 6f));
+		click(context, hue[0], hue[1]);
+		click(context, at[0], at[1]);
+		context.takeScreenshot("tweaks-hearts-any-color");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(3);
+		int picked = context.computeOnClient(mc -> Tweaks.get().heartColor);
+		if ((picked >> 16 & 255) < 250 || (picked >> 8 & 255) > 5 || (picked & 255) < 245
+				|| !context.computeOnClient(mc -> mc.gui.screen() instanceof TweaksScreen)
+				|| context.computeOnClient(mc -> Tweaks.get().absorptionColor) != Tweaks.REAL_COLOR) {
+			throw new AssertionError("FAILED: any color gave " + Integer.toHexString(picked));
+		}
+		click(context, 110, 168);
+		if (context.computeOnClient(mc -> Tweaks.get().heartColor) != Tweaks.REAL_COLOR) {
+			throw new AssertionError("FAILED: Normal hearts did not take the color back");
+		}
+
+		context.setScreen(() -> null);
+		context.runOnClient(mc -> {
+			Tweaks.get().heartColor = 0x5555FF;
+			System.getProperties().put("osmium.tweaks.owner", "another mod");
+		});
+		expectHeart(context, "other mod applies the tweaks", 0xFF1313, 0xFFC8C8, 0xD4AF37);
+		context.runOnClient(mc -> Tweaks.claim());
+		// Poison must still be readable.
+		world.getServer().runCommand("effect give @p poison 60 0 true");
+		context.waitTicks(3);
+		int poisoned = heartPixel(context, "poison", 0, 4, 3);
+		context.takeScreenshot("tweaks-hearts-poison");
+		if ((poisoned & 0xFFFFFF) == 0x5555FF) {
+			throw new AssertionError("FAILED: poisoned hearts lost their own color");
+		}
+		world.getServer().runCommand("effect clear @p");
+		world.getServer().runCommand("gamemode creative @p");
+		context.runOnClient(mc -> Tweaks.resetAll());
+		context.waitTicks(5);
+		System.out.println("[TweaksTest] PASS: heart colors and hardcore hearts");
+	}
+
+	/** Checks the middle and the shine (or hardcore eye) of the first heart, and the middle of the first absorption heart. */
+	private static void expectHeart(ClientGameTestContext context, String when, int middle, int shine, int absorption) {
+		context.waitTicks(3);
+		context.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false)); // chat lines can cover the hearts
+		context.waitTicks(1);
+		int[] want = {middle, shine, absorption};
+		int[] got = {heartPixel(context, when, 0, 4, 3), heartPixel(context, when, 0, 2, 2), heartPixel(context, when, 1, 4, 3)};
+		for (int i = 0; i < want.length; i++) {
+			for (int shift = 0; shift <= 16; shift += 8) {
+				if (Math.abs((want[i] >> shift & 255) - (got[i] >> shift & 255)) > 12) {
+					throw new AssertionError("FAILED: hearts, " + when + ": pixel " + i + " is " + Integer.toHexString(got[i]) + ", expected "
+							+ Integer.toHexString(want[i]));
+				}
+			}
+		}
+	}
+
+	/** The color on screen of a pixel of the first heart in this row (health is 0, absorption above it 1). */
+	private static int heartPixel(ClientGameTestContext context, String when, int row, int px, int py) {
+		Path shot = context.takeScreenshot("tweaks-hearts-" + when.replaceAll("[ ,]+", "-"));
+		int[] at = context.computeOnClient(mc -> new int[] {mc.getWindow().getGuiScaledWidth() / 2 - 91 + px,
+				mc.getWindow().getGuiScaledHeight() - 39 - row * 10 + py, mc.getWindow().getGuiScale()});
+		try {
+			return ImageIO.read(shot.toFile()).getRGB(at[0] * at[2] + at[2] / 2, at[1] * at[2] + at[2] / 2) & 0xFFFFFF;
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	// ---------------------------------------------------------------- screens

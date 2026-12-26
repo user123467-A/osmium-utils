@@ -19,9 +19,9 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Saturation: a gold outline on the hunger bar for the saturation you have, a flashing preview of what the food in
- * your hand would give, and both as icons in food tooltips. The look follows the AppleSkin mod; if that is
- * installed, this stays out of its way.
+ * Saturation: an outline (gold, or any color you pick) on the hunger bar for the saturation you have, a flashing
+ * preview of what the food in your hand would give, and both as icons in food tooltips. The look follows the
+ * AppleSkin mod; if that is installed, this stays out of its way.
  */
 public class Saturation {
 	static final String ID = "saturation";
@@ -90,7 +90,7 @@ public class Saturation {
 		String kind = player.hasEffect(MobEffects.HUNGER) ? "_hunger" : "";
 		for (int bar = hunger / 2; bar * 2 < newHunger; bar++) {
 			String size = bar * 2 + 1 < newHunger ? "full" : "half";
-			sprite(g, Identifier.withDefaultNamespace("hud/food_" + size + kind), x(right, bar), y, alpha);
+			sprite(g, Identifier.withDefaultNamespace("hud/food_" + size + kind), x(right, bar), y, alpha, 0xFFFFFF);
 		}
 		if (s.hungerBar) {
 			for (int bar = (int) (saturation / 2); bar * 2 < newSaturation; bar++) {
@@ -133,7 +133,7 @@ public class Saturation {
 		return Math.min(hungerAfter(hunger, food), saturation + food.saturation());
 	}
 
-	/** How much of this drumstick's outline is gold, in quarters (0 to 4). Each drumstick stands for 2 saturation. */
+	/** How much of this drumstick's outline is filled, in quarters (0 to 4). Each drumstick stands for 2 saturation. */
 	public static int outlineLevel(float saturation, int bar) {
 		return Math.max(0, Math.min(4, (int) Math.ceil((saturation / 2 - bar) * 4)));
 	}
@@ -146,20 +146,27 @@ public class Saturation {
 
 	private static void outline(GuiGraphicsExtractor g, int level, int x, int y, float alpha) {
 		if (level > 0) {
-			sprite(g, Identifier.fromNamespaceAndPath(ID, "outline_" + level), x, y, alpha);
+			// The gold one has its own two shades; the white one is tinted.
+			sprite(g, Identifier.fromNamespaceAndPath(ID, (gold() ? "outline_" : "outline_white_") + level), x, y, alpha,
+					gold() ? 0xFFFFFF : Settings.get().color);
 		}
 	}
 
-	private static void sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, float alpha) {
+	static boolean gold() {
+		return (Settings.get().color & 0xFFFFFF) == (Settings.GOLD & 0xFFFFFF);
+	}
+
+	private static void sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, float alpha, int color) {
+		int argb = Math.round(alpha * 255) << 24 | color & 0xFFFFFF;
 		//? if >=26.4 {
-		/*g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, id, x, y, 9, 9, alpha);
+		/*g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, id, x, y, 9, 9, argb);
 		*///?} elif >=1.21.6 {
-		g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, x, y, 9, 9, alpha);
+		g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, x, y, 9, 9, argb);
 		//?} elif >=1.21.2 {
-		/*g.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured, id, x, y, 9, 9, (int) (alpha * 255) << 24 | 0xFFFFFF);
+		/*g.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured, id, x, y, 9, 9, argb);
 		*///?} else {
 		/*com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-		g.setColor(1, 1, 1, alpha);
+		g.setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha);
 		g.blitSprite(id, x, y, 9, 9);
 		g.setColor(1, 1, 1, 1);
 		com.mojang.blaze3d.systems.RenderSystem.disableBlend();

@@ -2,6 +2,12 @@
 
 The newest version comes first; the upload uses the notes under the first heading.
 
+## 1.11.0
+
+- Skin Changer: change your skin without restarting the game, from the title screen, the server list or the Escape menu (`/skinchanger`). On a server it rejoins for you, so others see it.
+- Saturation: pick any color for it (Settings > Color).
+- Tweaks: new Hearts section to recolor your health and absorption hearts or show hardcore hearts. Works with your resource pack's hearts.
+
 ## 1.10.1
 
 - Fixed a crash on startup when installed next to the Freelook mod.
